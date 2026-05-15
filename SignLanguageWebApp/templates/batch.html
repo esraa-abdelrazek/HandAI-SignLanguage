@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ترجمة نصوص كاملة — HandAI Pro</title>
+    <meta name="description" content="ارفع ملف نصي أو الصق نص طويل وسيقوم الأفاتار بترجمته بالكامل مع تسجيل فيديو قابل للتحميل.">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/batch.css') }}">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+</head>
+<body class="batch-page">
+
+<div class="batch-bg-orbs"><div class="orb"></div><div class="orb"></div></div>
+
+<!-- Nav -->
+<nav class="batch-nav">
+    <a class="batch-nav-brand" href="{{ url_for('index') }}">🤟 <span>Hand</span>AI</a>
+    <div class="batch-nav-links">
+        <a href="{{ url_for('index') }}"><i class="fas fa-home"></i> الرئيسية</a>
+        <a href="{{ url_for('generation_page') }}"><i class="fas fa-robot"></i> التوليد</a>
+        <a href="{{ url_for('quiz_page') }}"><i class="fas fa-puzzle-piece"></i> الكويز</a>
+    </div>
+</nav>
+
+<div class="batch-container">
+
+    <!-- Header -->
+    <div class="batch-header">
+        <div class="batch-header-icon">📄</div>
+        <h1>ترجمة نصوص كاملة</h1>
+        <p>الصق نصاً أو ارفع ملف .txt — الأفاتار يترجم كل كلمة بالتسلسل مع تسجيل فيديو</p>
+    </div>
+
+    <!-- Input -->
+    <div class="batch-input-section">
+        <h3><i class="fas fa-keyboard"></i> أدخل النص</h3>
+        <textarea class="batch-textarea" id="batchText" placeholder="الصق النص هنا أو ارفع ملف نصي..."></textarea>
+        <div class="batch-file-area">
+            <label class="batch-file-label">
+                <i class="fas fa-file-upload"></i> رفع ملف .txt
+                <input type="file" id="fileInput" accept=".txt">
+            </label>
+            <span class="batch-file-name" id="fileName"></span>
+        </div>
+        <div class="batch-actions">
+            <button class="batch-start-btn" id="startBtn">
+                <i class="fas fa-play"></i> ابدأ الترجمة والتسجيل
+            </button>
+            <button class="batch-download-btn" id="downloadBtn">
+                <i class="fas fa-download"></i> تحميل الفيديو
+            </button>
+        </div>
+        <!-- Progress -->
+        <div class="batch-progress" id="progressArea">
+            <div class="batch-progress-info">
+                <span id="progressLabel">الكلمة 0 من 0</span>
+                <span id="progressPct">0%</span>
+            </div>
+            <div class="batch-progress-track">
+                <div class="batch-progress-fill" id="progressFill"></div>
+            </div>
+            <div class="batch-word-current" id="currentWord"></div>
+        </div>
+    </div>
+
+    <!-- Avatar -->
+    <div class="batch-avatar-section">
+        <div class="batch-avatar-header">
+            <h3><i class="fas fa-video"></i> عرض الأفاتار</h3>
+            <div class="rec-badge" id="recBadge"><span class="rec-dot"></span> جاري التسجيل</div>
+        </div>
+        <div id="batchAvatarContainer"></div>
+    </div>
+
+    <!-- Status Log -->
+    <div class="batch-status">
+        <h3><i class="fas fa-list-check"></i> سجل العمليات</h3>
+        <div class="batch-log" id="logArea"></div>
+    </div>
+
+</div>
+
+<script>
+// ============================================================
+//  BATCH TRANSLATION — Avatar + Video Recording
+// ============================================================
+
+// ====== State ======
+let scene, camera, renderer, model, controls;
+const container = document.getElementById('batchAvatarContainer');
+const bonesMap = {};
+let avatarLoaded = false;
+let avatarScale = 3.0, avatarCenterY = 1.25;
+
+const mp = { NOSE:0, L_SHOULDER:11, R_SHOULDER:12, L_ELBOW:13, R_ELBOW:14, L_WRIST:15, R_WRIST:16 };
+
+// ====== Avatar Helpers (same as generation) ======
+function findBoneChild(bone) {
+    for (let i = 0; i < bone.children.length; i++) {
+        if (bone.children[i].isBone && bone.children[i].position.lengthSq() > 0.0001) return bone.children[i];
+    }
+    return null;
+}
+function mpToWorld(p) {
+    if (!p || p.length < 3) return new THREE.Vector3(0,0,0);
+    return new THREE.Vector3((p[0]-0.5)*avatarScale, (0.5-p[1])*avatarScale+avatarCenterY, -p[2]*avatarScale);
+}
+function setIdlePose() {
+    if (!model) return;
+    model.updateMatrixWorld(true);
+    const cfgs = [
+        {upper:'CC_Base_L_Upperarm',forearm:'CC_Base_L_Forearm',sign:1},
+        {upper:'CC_Base_R_Upperarm',forearm:'CC_Base_R_Forearm',sign:-1}
+    ];
+    for (const c of cfgs) {
+        const ub = bonesMap[c.upper], fb = bonesMap[c.forearm];
+        if (!ub) continue;
+        const uc = fb || findBoneChild(ub);
+        if (uc) {
+            const bp=new THREE.Vector3(), cp=new THREE.Vector3();
+            ub.getWorldPosition(bp); uc.getWorldPosition(cp);
+            const cd = new THREE.Vector3().subVectors(cp,bp).normalize();
+            const td = new THREE.Vector3(c.sign*0.15,-0.98,0).normalize();
+            const r = new THREE.Quaternion().setFromUnitVectors(cd,td);
+            const wq = new THREE.Quaternion(); ub.getWorldQuaternion(wq);
+            const nq = new THREE.Quaternion().multiplyQuaternions(r,wq);
+            if (ub.parent) { const pq=new THREE.Quaternion(); ub.parent.getWorldQuaternion(pq); ub.quaternion.copy(pq.clone().invert().multiply(nq)); }
+            else ub.quaternion.copy(nq);
+            ub.updateMatrixWorld(true);
+        }
+        if (fb) {
+            const fc = findBoneChild(fb);
+            if (fc) {
+                const fp=new THREE.Vector3(), fcp=new THREE.Vector3();
+                fb.getWorldPosition(fp); fc.getWorldPosition(fcp);
+                const fd = new THREE.Vector3().subVectors(fcp,fp).normalize();
+                const ft = new THREE.Vector3(c.sign*0.08,-0.99,0).normalize();
+                const fr = new THREE.Quaternion().setFromUnitVectors(fd,ft);
+                const fwq = new THREE.Quaternion(); fb.getWorldQuaternion(fwq);
+                const fnq = new THREE.Quaternion().multiplyQuaternions(fr,fwq);
+                if (fb.parent) { const fpq=new THREE.Quaternion(); fb.parent.getWorldQuaternion(fpq); fb.quaternion.copy(fpq.clone().invert().multiply(fnq)); }
+                fb.updateMatrixWorld(true);
+            }
+        }
+    }
+    model.updateMatrixWorld(true);
+    for (let n in bonesMap) bonesMap[n].userData.idleQuat = bonesMap[n].quaternion.clone();
+}
+function resetToIdle() {
+    for (let n in bonesMap) { const b=bonesMap[n]; b.quaternion.copy(b.userData.idleQuat||b.userData.initialQuat); }
+    if (model) model.updateMatrixWorld(true);
+}
+function alignBoneWorld(bn,sp,ep) {
+    const bone=bonesMap[bn]; if(!bone||!sp||!ep)return;
+    const td=new THREE.Vector3().subVectors(mpToWorld(ep),mpToWorld(sp)); if(td.lengthSq()<0.0001)return; td.normalize();
+    bone.quaternion.copy(bone.userData.idleQuat||bone.userData.initialQuat); bone.updateMatrixWorld(true);
+    const cb=findBoneChild(bone); let cd;
+    if(cb){const bp=new THREE.Vector3(),cp=new THREE.Vector3();bone.getWorldPosition(bp);cb.getWorldPosition(cp);cd=new THREE.Vector3().subVectors(cp,bp).normalize();}
+    else{cd=new THREE.Vector3(0,1,0);const wq=new THREE.Quaternion();bone.getWorldQuaternion(wq);cd.applyQuaternion(wq);}
+    if(cd.lengthSq()<0.0001)return;
+    const rot=new THREE.Quaternion().setFromUnitVectors(cd,td);
+    const bwq=new THREE.Quaternion();bone.getWorldQuaternion(bwq);
+    const nwq=new THREE.Quaternion().multiplyQuaternions(rot,bwq);
+    if(bone.parent){const pq=new THREE.Quaternion();bone.parent.getWorldQuaternion(pq);bone.quaternion.copy(pq.clone().invert().multiply(nwq));}
+    else bone.quaternion.copy(nwq);
+    bone.updateMatrixWorld(true);
+}
+function correctWristPosition(uan,fan,sp,wp) {
+    const ua=bonesMap[uan],fa=bonesMap[fan]; if(!ua||!fa||!wp||!sp)return;
+    const hb=findBoneChild(fa); if(!hb)return;
+    const awp=new THREE.Vector3();hb.getWorldPosition(awp);const spos=new THREE.Vector3();ua.getWorldPosition(spos);
+    const cd=new THREE.Vector3().subVectors(awp,spos); if(cd.lengthSq()<0.0001)return; cd.normalize();
+    const td=new THREE.Vector3().subVectors(mpToWorld(wp),mpToWorld(sp)); if(td.lengthSq()<0.0001)return; td.normalize();
+    const cr=new THREE.Quaternion().setFromUnitVectors(cd,td);
+    const awq=new THREE.Quaternion();ua.getWorldQuaternion(awq);
+    const cwq=new THREE.Quaternion().multiplyQuaternions(cr,awq);
+    if(ua.parent){const pq=new THREE.Quaternion();ua.parent.getWorldQuaternion(pq);ua.quaternion.copy(pq.clone().invert().multiply(cwq));}
+    else ua.quaternion.copy(cwq);
+    ua.updateMatrixWorld(true);
+}
+function applyPose(d) {
+    if(!avatarLoaded||!d)return; resetToIdle();
+    const p=d.pose,lh=d.left_hand,rh=d.right_hand;
+    if(p){
+        alignBoneWorld('CC_Base_L_Upperarm',p[mp.L_SHOULDER],p[mp.L_ELBOW]);
+        alignBoneWorld('CC_Base_L_Forearm',p[mp.L_ELBOW],p[mp.L_WRIST]);
+        alignBoneWorld('CC_Base_R_Upperarm',p[mp.R_SHOULDER],p[mp.R_ELBOW]);
+        alignBoneWorld('CC_Base_R_Forearm',p[mp.R_ELBOW],p[mp.R_WRIST]);
+        for(let ik=0;ik<2;ik++){
+            correctWristPosition('CC_Base_L_Upperarm','CC_Base_L_Forearm',p[mp.L_SHOULDER],p[mp.L_WRIST]);
+            correctWristPosition('CC_Base_R_Upperarm','CC_Base_R_Forearm',p[mp.R_SHOULDER],p[mp.R_WRIST]);
+        }
+        if(bonesMap['CC_Base_Head']&&p[mp.NOSE]){
+            const hb=bonesMap['CC_Base_Head'];
+            const he=new THREE.Euler(Math.max(-0.15,Math.min(0.15,-(p[mp.NOSE][1]-0.35)*0.3)),Math.max(-0.2,Math.min(0.2,(p[mp.NOSE][0]-0.5)*0.3)),0,'XYZ');
+            const hq=new THREE.Quaternion().setFromEuler(he);
+            hb.quaternion.copy((hb.userData.idleQuat||hb.userData.initialQuat).clone().multiply(hq));
+            hb.updateMatrixWorld(true);
+        }
+    }
+    if(lh&&lh.length===21){const m='CC_Base_L_';alignBoneWorld(m+'Hand',lh[0],lh[9]);for(const[a,b,c]of[['Thumb',1,4],['Index',5,8],['Mid',9,12],['Ring',13,16],['Pinky',17,20]]){for(let j=0;j<3;j++)alignBoneWorld(m+a+(j+1),lh[b+j],lh[b+j+1]);}}
+    if(rh&&rh.length===21){const m='CC_Base_R_';alignBoneWorld(m+'Hand',rh[0],rh[9]);for(const[a,b,c]of[['Thumb',1,4],['Index',5,8],['Mid',9,12],['Ring',13,16],['Pinky',17,20]]){for(let j=0;j<3;j++)alignBoneWorld(m+a+(j+1),rh[b+j],rh[b+j+1]);}}
+}
+
+// ====== Three.js Init ======
+function initThreeJS() {
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(30, container.clientWidth/container.clientHeight, 0.1, 1000);
+    camera.position.set(0, 0.85, 4.5);
+    renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true, preserveDrawingBuffer:true });
+    renderer.setClearColor(0x000000,0);
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.2;
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    container.appendChild(renderer.domElement);
+    controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.target.set(0,0.85,0); controls.enablePan=true; controls.update();
+    scene.add(new THREE.AmbientLight(0xffffff,1.6));
+    const kl=new THREE.DirectionalLight(0xffffff,1.0); kl.position.set(2,8,6); scene.add(kl);
+    const fl=new THREE.DirectionalLight(0xdce6f0,0.6); fl.position.set(-4,4,4); scene.add(fl);
+    const rl=new THREE.DirectionalLight(0xffffff,0.4); rl.position.set(0,3,-5); scene.add(rl);
+    scene.add(new THREE.HemisphereLight(0xdce6f0,0x8fa4b8,0.5));
+
+    new THREE.GLTFLoader().load('/static/avatar/avatar.glb?v='+Date.now(), (gltf)=>{
+        model=gltf.scene;
+        const box=new THREE.Box3().setFromObject(model), size=box.getSize(new THREE.Vector3()), center=box.getCenter(new THREE.Vector3());
+        const th=2.5, sf=th/size.y; model.scale.set(sf,sf,sf);
+        box.setFromObject(model); box.getCenter(center);
+        model.position.set(-center.x,-center.y+th*0.5,-center.z);
+        scene.add(model);
+        model.traverse(o=>{ if(o.isBone){bonesMap[o.name]=o;o.userData.initialQuat=o.quaternion.clone();} });
+        avatarScale=th*1.2; avatarCenterY=th*0.5;
+        setIdlePose();
+        controls.target.set(0,th*0.5,0); controls.update();
+        avatarLoaded=true;
+        addLog('✅ الأفاتار جاهز للعمل', 'ok');
+    });
+    animate();
+}
+function animate() { requestAnimationFrame(animate); if(renderer&&scene&&camera) renderer.render(scene,camera); }
+
+// ====== Video Recording ======
+let mediaRecorder = null;
+let recordedChunks = [];
+let videoBlob = null;
+
+function startRecording() {
+    recordedChunks = [];
+    const canvas = renderer.domElement;
+    const stream = canvas.captureStream(30); // 30 fps
+    mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp9' });
+    mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunks.push(e.data); };
+    mediaRecorder.onstop = () => {
+        videoBlob = new Blob(recordedChunks, { type: 'video/webm' });
+        document.getElementById('downloadBtn').classList.add('show');
+        addLog('🎬 تم حفظ الفيديو — جاهز للتحميل', 'ok');
+    };
+    mediaRecorder.start();
+    document.getElementById('recBadge').classList.add('show');
+}
+function stopRecording() {
+    if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        mediaRecorder.stop();
+    }
+    document.getElementById('recBadge').classList.remove('show');
+}
+
+// ====== Logging ======
+function addLog(text, type) {
+    const log = document.getElementById('logArea');
+    const cls = type === 'ok' ? 'log-ok' : type === 'skip' ? 'log-skip' : 'log-info';
+    log.innerHTML += `<div class="${cls}">${text}</div>`;
+    log.scrollTop = log.scrollHeight;
+}
+
+// ====== Batch Translation ======
+const startBtn = document.getElementById('startBtn');
+const downloadBtn = document.getElementById('downloadBtn');
+const fileInput = document.getElementById('fileInput');
+const batchText = document.getElementById('batchText');
+
+// File upload
+fileInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    document.getElementById('fileName').textContent = file.name;
+    const reader = new FileReader();
+    reader.onload = (ev) => { batchText.value = ev.target.result; };
+    reader.readAsText(file, 'UTF-8');
+});
+
+// Download
+downloadBtn.addEventListener('click', () => {
+    if (!videoBlob) return;
+    const url = URL.createObjectURL(videoBlob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'sign_language_translation.webm';
+    a.click();
+    URL.revokeObjectURL(url);
+});
+
+// Start
+startBtn.addEventListener('click', async () => {
+    const text = batchText.value.trim();
+    if (!text) return;
+    if (!avatarLoaded) { addLog('⏳ انتظر تحميل الأفاتار...', 'skip'); return; }
+
+    startBtn.disabled = true;
+    downloadBtn.classList.remove('show');
+    document.getElementById('logArea').innerHTML = '';
+    const progressArea = document.getElementById('progressArea');
+    progressArea.classList.add('show');
+
+    // Send to API
+    addLog('📤 جاري إرسال النص للخادم...', 'info');
+
+    try {
+        const res = await fetch('/api/generate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ word: text })
+        });
+        const data = await res.json();
+
+        if (!res.ok || !data.sequence) {
+            addLog('❌ خطأ: ' + (data.error || 'فشل التوليد'), 'skip');
+            startBtn.disabled = false;
+            return;
+        }
+
+        // Log translated/skipped
+        if (data.translated && data.translated.length > 0) {
+            addLog('✅ تمت ترجمة: ' + data.translated.join('، '), 'ok');
+        }
+        if (data.skipped && data.skipped.length > 0) {
+            addLog('⚠️ كلمات غير متاحة: ' + data.skipped.join('، '), 'skip');
+        }
+
+        const totalFrames = data.sequence.length;
+        const words = data.translated || text.split(/\s+/);
+        const framesPerWord = Math.floor(totalFrames / Math.max(words.length, 1));
+
+        addLog('🎬 بدء التسجيل والعرض...', 'info');
+        startRecording();
+        resetToIdle();
+
+        // Play animation frame by frame
+        let frameIdx = 0;
+        const playInterval = setInterval(() => {
+            if (frameIdx >= totalFrames) {
+                clearInterval(playInterval);
+                stopRecording();
+                startBtn.disabled = false;
+                addLog('✅ اكتملت الترجمة!', 'ok');
+                document.getElementById('currentWord').textContent = '✅ اكتمل';
+                return;
+            }
+
+            applyPose(data.sequence[frameIdx]);
+
+            // Update progress
+            const pct = Math.round(((frameIdx + 1) / totalFrames) * 100);
+            document.getElementById('progressFill').style.width = pct + '%';
+            document.getElementById('progressPct').textContent = pct + '%';
+
+            // Show current word
+            const wordIdx = Math.min(Math.floor(frameIdx / framesPerWord), words.length - 1);
+            document.getElementById('currentWord').textContent = '🤟 ' + words[wordIdx];
+            document.getElementById('progressLabel').textContent = `الكلمة ${wordIdx + 1} من ${words.length}`;
+
+            frameIdx++;
+        }, 50);
+
+    } catch (err) {
+        addLog('❌ خطأ في الاتصال: ' + err.message, 'skip');
+        startBtn.disabled = false;
+    }
+});
+
+// ====== Init ======
+initThreeJS();
+window.addEventListener('resize', () => {
+    if (camera && renderer) {
+        camera.aspect = container.clientWidth / container.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(container.clientWidth, container.clientHeight);
+    }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>كويز لغة الإشارة — HandAI Pro</title>
+    <meta name="description" content="اختبر معرفتك بلغة الإشارة العربية! شاهد الأفاتار يؤدي إشارة واختر الإجابة الصحيحة.">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/quiz.css') }}">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+</head>
+<body class="quiz-page">
+
+<!-- Background Orbs -->
+<div class="quiz-bg-orbs">
+    <div class="orb"></div>
+    <div class="orb"></div>
+    <div class="orb"></div>
+</div>
+
+<!-- Navbar -->
+<nav class="quiz-nav">
+    <a class="quiz-nav-brand" href="{{ url_for('index') }}">🤟 <span>Hand</span>AI</a>
+    <div class="quiz-nav-links">
+        <a href="{{ url_for('index') }}"><i class="fas fa-home"></i> الرئيسية</a>
+        <a href="{{ url_for('generation_page') }}"><i class="fas fa-robot"></i> التوليد</a>
+        <a href="{{ url_for('recognition_page') }}"><i class="fas fa-camera"></i> التعرف</a>
+    </div>
+</nav>
+
+<div class="quiz-container">
+
+    <!-- Header -->
+    <div class="quiz-header">
+        <div class="quiz-header-icon">🧩</div>
+        <h1>كويز لغة الإشارة</h1>
+        <p>شاهد الأفاتار يؤدي الإشارة واختر الكلمة الصحيحة — ١٠ أسئلة</p>
+    </div>
+
+    <!-- Progress Bar -->
+    <div class="quiz-progress-wrapper">
+        <div class="quiz-progress-info">
+            <span id="questionNum">السؤال ١ من ١٠</span>
+        </div>
+        <div class="quiz-progress-track">
+            <div class="quiz-progress-fill" id="progressFill" style="width: 0%"></div>
+        </div>
+    </div>
+
+    <!-- Score Bar -->
+    <div class="quiz-score-bar">
+        <div class="quiz-score-item">
+            <span class="icon">✅</span>
+            <div>
+                <div class="label">الإجابات الصحيحة</div>
+                <div class="value" id="correctCount">0</div>
+            </div>
+        </div>
+        <div class="quiz-score-item">
+            <span class="icon">📝</span>
+            <div>
+                <div class="label">إجمالي الأسئلة</div>
+                <div class="value" id="totalCount">0 / 10</div>
+            </div>
+        </div>
+        <div class="quiz-score-item">
+            <span class="icon">🏆</span>
+            <div>
+                <div class="label">النسبة</div>
+                <div class="value" id="percentScore">—</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Avatar Section -->
+    <div class="quiz-avatar-section">
+        <div class="quiz-avatar-header">
+            <h3><span class="dot"></span> الأفاتار يؤدي الإشارة</h3>
+            <button class="quiz-replay-btn" id="replayBtn" disabled>
+                <i class="fas fa-redo"></i> إعادة الحركة
+            </button>
+        </div>
+        <div id="quizAvatarContainer"></div>
+    </div>
+
+    <!-- Question Label -->
+    <div class="quiz-question-label" id="questionLabel">
+        <i class="fas fa-circle-question"></i>
+        <span>ما هي الكلمة التي يشير إليها الأفاتار؟</span>
+    </div>
+
+    <!-- Choices -->
+    <div class="quiz-choices" id="choicesGrid">
+        <!-- Filled dynamically -->
+    </div>
+
+    <!-- Next Button -->
+    <div class="quiz-next-area">
+        <button class="quiz-next-btn" id="nextBtn">
+            السؤال التالي <i class="fas fa-arrow-left"></i>
+        </button>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div class="quiz-loading" id="quizLoading" style="display:none;">
+        <div class="quiz-spinner"></div>
+        <p>جاري تحميل السؤال...</p>
+    </div>
+
+</div>
+
+<!-- ===== FINAL RESULTS OVERLAY ===== -->
+<div class="quiz-results-overlay" id="resultsOverlay">
+    <div class="quiz-results-card">
+        <div class="results-confetti-bg"></div>
+        <div class="results-icon" id="resultsIcon">🏆</div>
+        <h2 class="results-title" id="resultsTitle">أحسنت!</h2>
+        <p class="results-subtitle" id="resultsSubtitle">لقد أنهيت الكويز</p>
+
+        <!-- Animated Score Ring -->
+        <div class="results-ring-container">
+            <svg class="results-ring" viewBox="0 0 140 140">
+                <circle class="ring-bg" cx="70" cy="70" r="60"></circle>
+                <circle class="ring-fill" id="ringFill" cx="70" cy="70" r="60"></circle>
+            </svg>
+            <div class="results-ring-text">
+                <span class="ring-score" id="ringScore">0</span>
+                <span class="ring-total">/ ١٠</span>
+            </div>
+        </div>
+
+        <div class="results-grade" id="resultsGrade">A+</div>
+        <p class="results-message" id="resultsMessage">أداء رائع! أنت متميز في لغة الإشارة</p>
+
+        <div class="results-stats">
+            <div class="results-stat">
+                <span class="stat-icon">✅</span>
+                <span class="stat-val" id="finalCorrect">0</span>
+                <span class="stat-lbl">صحيحة</span>
+            </div>
+            <div class="results-stat">
+                <span class="stat-icon">❌</span>
+                <span class="stat-val" id="finalWrong">0</span>
+                <span class="stat-lbl">خاطئة</span>
+            </div>
+            <div class="results-stat">
+                <span class="stat-icon">📊</span>
+                <span class="stat-val" id="finalPercent">0%</span>
+                <span class="stat-lbl">النسبة</span>
+            </div>
+        </div>
+
+        <div class="results-actions">
+            <button class="results-restart-btn" id="restartBtn">
+                <i class="fas fa-redo"></i> أعد الكويز
+            </button>
+            <a href="{{ url_for('index') }}" class="results-home-btn">
+                <i class="fas fa-home"></i> الرئيسية
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Feedback Overlay -->
+<div class="quiz-feedback" id="feedbackOverlay">
+    <div class="quiz-feedback-emoji" id="feedbackEmoji"></div>
+</div>
+
+<script>
+// ============================================================
+//  QUIZ PAGE — Three.js Avatar + Quiz Logic
+// ============================================================
+
+// ====== State ======
+let scene, camera, renderer, model, controls;
+const container = document.getElementById('quizAvatarContainer');
+const bonesMap = {};
+let avatarLoaded = false;
+let isAnimating = false;
+let avatarScale = 3.0;
+let avatarCenterY = 1.25;
+let currentSequence = null;
+let correctAnswer = '';
+let correctIndex = -1;
+const TOTAL_QUESTIONS = 10;
+let score = { correct: 0, total: 0 };
+let quizFinished = false;
+
+const mp = { 
+    NOSE: 0, 
+    L_SHOULDER: 11, R_SHOULDER: 12, 
+    L_ELBOW: 13, R_ELBOW: 14, 
+    L_WRIST: 15, R_WRIST: 16 
+};
+
+// ====== Utility Functions (same as generation.html) ======
+
+function findBoneChild(bone) {
+    for (let i = 0; i < bone.children.length; i++) {
+        if (bone.children[i].isBone && bone.children[i].position.lengthSq() > 0.0001) {
+            return bone.children[i];
+        }
+    }
+    return null;
+}
+
+function mpToWorld(point) {
+    if (!point || point.length < 3) return new THREE.Vector3(0, 0, 0);
+    const x = (point[0] - 0.5) * avatarScale;
+    const y = (0.5 - point[1]) * avatarScale + avatarCenterY;
+    const z = -point[2] * avatarScale;
+    return new THREE.Vector3(x, y, z);
+}
+
+// ====== Idle Pose ======
+
+function setIdlePose() {
+    if (!model) return;
+    model.updateMatrixWorld(true);
+
+    const armConfigs = [
+        { upper: 'CC_Base_L_Upperarm', forearm: 'CC_Base_L_Forearm', sign: 1 },
+        { upper: 'CC_Base_R_Upperarm', forearm: 'CC_Base_R_Forearm', sign: -1 }
+    ];
+
+    for (const cfg of armConfigs) {
+        const upperBone = bonesMap[cfg.upper];
+        const forearmBone = bonesMap[cfg.forearm];
+        if (!upperBone) continue;
+
+        const upperChild = forearmBone || findBoneChild(upperBone);
+        if (upperChild) {
+            const bonePos = new THREE.Vector3();
+            const childPos = new THREE.Vector3();
+            upperBone.getWorldPosition(bonePos);
+            upperChild.getWorldPosition(childPos);
+            const currentDir = new THREE.Vector3().subVectors(childPos, bonePos).normalize();
+            const targetDir = new THREE.Vector3(cfg.sign * 0.15, -0.98, 0).normalize();
+            const rot = new THREE.Quaternion().setFromUnitVectors(currentDir, targetDir);
+            const worldQ = new THREE.Quaternion();
+            upperBone.getWorldQuaternion(worldQ);
+            const newQ = new THREE.Quaternion().multiplyQuaternions(rot, worldQ);
+
+            if (upperBone.parent) {
+                const pQ = new THREE.Quaternion();
+                upperBone.parent.getWorldQuaternion(pQ);
+                upperBone.quaternion.copy(pQ.clone().invert().multiply(newQ));
+            } else {
+                upperBone.quaternion.copy(newQ);
+            }
+            upperBone.updateMatrixWorld(true);
+        }
+
+        if (forearmBone) {
+            const forearmChild = findBoneChild(forearmBone);
+            if (forearmChild) {
+                const fPos = new THREE.Vector3();
+                const fcPos = new THREE.Vector3();
+                forearmBone.getWorldPosition(fPos);
+                forearmChild.getWorldPosition(fcPos);
+                const fDir = new THREE.Vector3().subVectors(fcPos, fPos).normalize();
+                const fTarget = new THREE.Vector3(cfg.sign * 0.08, -0.99, 0).normalize();
+                const fRot = new THREE.Quaternion().setFromUnitVectors(fDir, fTarget);
+                const fWorldQ = new THREE.Quaternion();
+                forearmBone.getWorldQuaternion(fWorldQ);
+                const fNewQ = new THREE.Quaternion().multiplyQuaternions(fRot, fWorldQ);
+
+                if (forearmBone.parent) {
+                    const fpQ = new THREE.Quaternion();
+                    forearmBone.parent.getWorldQuaternion(fpQ);
+                    forearmBone.quaternion.copy(fpQ.clone().invert().multiply(fNewQ));
+                }
+                forearmBone.updateMatrixWorld(true);
+            }
+        }
+    }
+
+    model.updateMatrixWorld(true);
+    for (let name in bonesMap) {
+        bonesMap[name].userData.idleQuat = bonesMap[name].quaternion.clone();
+    }
+}
+
+// ====== Three.js Init ======
+
+function initThreeJS() {
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(30, container.clientWidth / container.clientHeight, 0.1, 1000);
+    camera.position.set(0, 0.85, 4.5);
+
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setClearColor(0x000000, 0);
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.2;
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    container.appendChild(renderer.domElement);
+
+    controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 0.85, 0);
+    controls.enablePan = true;
+    controls.update();
+
+    // Lighting
+    scene.add(new THREE.AmbientLight(0xffffff, 1.6));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.0);
+    keyLight.position.set(2, 8, 6);
+    scene.add(keyLight);
+    const fillLight = new THREE.DirectionalLight(0xdce6f0, 0.6);
+    fillLight.position.set(-4, 4, 4);
+    scene.add(fillLight);
+    const rimLight = new THREE.DirectionalLight(0xffffff, 0.4);
+    rimLight.position.set(0, 3, -5);
+    scene.add(rimLight);
+    scene.add(new THREE.HemisphereLight(0xdce6f0, 0x8fa4b8, 0.5));
+
+    // Load Avatar
+    new THREE.GLTFLoader().load('/static/avatar/avatar.glb?v=' + Date.now(), (gltf) => {
+        model = gltf.scene;
+        const box = new THREE.Box3().setFromObject(model);
+        const size = box.getSize(new THREE.Vector3());
+        const center = box.getCenter(new THREE.Vector3());
+        const targetHeight = 2.5;
+        const scaleFactor = targetHeight / size.y;
+        model.scale.set(scaleFactor, scaleFactor, scaleFactor);
+
+        box.setFromObject(model);
+        box.getCenter(center);
+        model.position.x = -center.x;
+        model.position.y = -center.y + (targetHeight * 0.5);
+        model.position.z = -center.z;
+        scene.add(model);
+
+        model.traverse(o => {
+            if (o.isBone) {
+                bonesMap[o.name] = o;
+                o.userData.initialQuat = o.quaternion.clone();
+            }
+        });
+
+        avatarScale = targetHeight * 1.2;
+        avatarCenterY = targetHeight * 0.5;
+        setIdlePose();
+
+        controls.target.set(0, targetHeight * 0.5, 0);
+        controls.update();
+
+        avatarLoaded = true;
+        // Load first question once avatar is ready
+        loadQuestion();
+    });
+
+    animate();
+}
+
+function animate() {
+    requestAnimationFrame(animate);
+    if (renderer && scene && camera) renderer.render(scene, camera);
+}
+
+// ====== Bone Alignment (same as generation.html) ======
+
+function alignBoneWorld(boneName, startPt, endPt) {
+    const bone = bonesMap[boneName];
+    if (!bone || !startPt || !endPt) return;
+    const startPos = mpToWorld(startPt);
+    const endPos = mpToWorld(endPt);
+    const targetDir = new THREE.Vector3().subVectors(endPos, startPos);
+    if (targetDir.lengthSq() < 0.0001) return;
+    targetDir.normalize();
+
+    bone.quaternion.copy(bone.userData.idleQuat || bone.userData.initialQuat);
+    bone.updateMatrixWorld(true);
+
+    const childBone = findBoneChild(bone);
+    let currentDir;
+    if (childBone) {
+        const boneWorldPos = new THREE.Vector3();
+        const childWorldPos = new THREE.Vector3();
+        bone.getWorldPosition(boneWorldPos);
+        childBone.getWorldPosition(childWorldPos);
+        currentDir = new THREE.Vector3().subVectors(childWorldPos, boneWorldPos).normalize();
+    } else {
+        currentDir = new THREE.Vector3(0, 1, 0);
+        const worldQuat = new THREE.Quaternion();
+        bone.getWorldQuaternion(worldQuat);
+        currentDir.applyQuaternion(worldQuat);
+    }
+    if (currentDir.lengthSq() < 0.0001) return;
+
+    const rotation = new THREE.Quaternion().setFromUnitVectors(currentDir, targetDir);
+    const boneWorldQuat = new THREE.Quaternion();
+    bone.getWorldQuaternion(boneWorldQuat);
+    const newWorldQuat = new THREE.Quaternion().multiplyQuaternions(rotation, boneWorldQuat);
+
+    if (bone.parent) {
+        const parentQuat = new THREE.Quaternion();
+        bone.parent.getWorldQuaternion(parentQuat);
+        bone.quaternion.copy(parentQuat.clone().invert().multiply(newWorldQuat));
+    } else {
+        bone.quaternion.copy(newWorldQuat);
+    }
+    bone.updateMatrixWorld(true);
+}
+
+function correctWristPosition(upperArmName, forearmName, shoulderPt, wristPt, elbowPt) {
+    const upperArm = bonesMap[upperArmName];
+    const forearm = bonesMap[forearmName];
+    if (!upperArm || !forearm || !wristPt || !shoulderPt) return;
+    const handBone = findBoneChild(forearm);
+    if (!handBone) return;
+
+    const actualWristPos = new THREE.Vector3();
+    handBone.getWorldPosition(actualWristPos);
+    const shoulderPos = new THREE.Vector3();
+    upperArm.getWorldPosition(shoulderPos);
+
+    const currentDir = new THREE.Vector3().subVectors(actualWristPos, shoulderPos);
+    if (currentDir.lengthSq() < 0.0001) return;
+    currentDir.normalize();
+
+    const mpShoulder = mpToWorld(shoulderPt);
+    const mpWrist = mpToWorld(wristPt);
+    const targetDir = new THREE.Vector3().subVectors(mpWrist, mpShoulder);
+    if (targetDir.lengthSq() < 0.0001) return;
+    targetDir.normalize();
+
+    const correctionRot = new THREE.Quaternion().setFromUnitVectors(currentDir, targetDir);
+    const armWorldQuat = new THREE.Quaternion();
+    upperArm.getWorldQuaternion(armWorldQuat);
+    const correctedWorldQuat = new THREE.Quaternion().multiplyQuaternions(correctionRot, armWorldQuat);
+
+    if (upperArm.parent) {
+        const parentQuat = new THREE.Quaternion();
+        upperArm.parent.getWorldQuaternion(parentQuat);
+        upperArm.quaternion.copy(parentQuat.clone().invert().multiply(correctedWorldQuat));
+    } else {
+        upperArm.quaternion.copy(correctedWorldQuat);
+    }
+    upperArm.updateMatrixWorld(true);
+}
+
+function resetToIdle() {
+    for (let name in bonesMap) {
+        const bone = bonesMap[name];
+        if (bone.userData.idleQuat) {
+            bone.quaternion.copy(bone.userData.idleQuat);
+        } else {
+            bone.quaternion.copy(bone.userData.initialQuat);
+        }
+    }
+    if (model) model.updateMatrixWorld(true);
+}
+
+function applyPose(poseData) {
+    if (!avatarLoaded || !poseData) return;
+    resetToIdle();
+
+    const pose = poseData.pose;
+    const lh = poseData.left_hand;
+    const rh = poseData.right_hand;
+
+    if (pose) {
+        alignBoneWorld('CC_Base_L_Upperarm', pose[mp.L_SHOULDER], pose[mp.L_ELBOW]);
+        alignBoneWorld('CC_Base_L_Forearm', pose[mp.L_ELBOW], pose[mp.L_WRIST]);
+        alignBoneWorld('CC_Base_R_Upperarm', pose[mp.R_SHOULDER], pose[mp.R_ELBOW]);
+        alignBoneWorld('CC_Base_R_Forearm', pose[mp.R_ELBOW], pose[mp.R_WRIST]);
+
+        for (let ik = 0; ik < 2; ik++) {
+            correctWristPosition('CC_Base_L_Upperarm', 'CC_Base_L_Forearm', pose[mp.L_SHOULDER], pose[mp.L_WRIST], pose[mp.L_ELBOW]);
+            correctWristPosition('CC_Base_R_Upperarm', 'CC_Base_R_Forearm', pose[mp.R_SHOULDER], pose[mp.R_WRIST], pose[mp.R_ELBOW]);
+        }
+
+        if (bonesMap['CC_Base_Head'] && pose[mp.NOSE]) {
+            const headBone = bonesMap['CC_Base_Head'];
+            const noseX = pose[mp.NOSE][0] - 0.5;
+            const noseY = pose[mp.NOSE][1] - 0.35;
+            const headEuler = new THREE.Euler(
+                Math.max(-0.15, Math.min(0.15, -noseY * 0.3)),
+                Math.max(-0.2, Math.min(0.2, noseX * 0.3)),
+                0, 'XYZ'
+            );
+            const headQuat = new THREE.Quaternion().setFromEuler(headEuler);
+            const idleQuat = headBone.userData.idleQuat || headBone.userData.initialQuat;
+            headBone.quaternion.copy(idleQuat.clone().multiply(headQuat));
+            headBone.updateMatrixWorld(true);
+        }
+    }
+
+    // Fingers — Left Hand
+    if (lh && lh.length === 21) {
+        alignBoneWorld('CC_Base_L_Hand', lh[0], lh[9]);
+        alignBoneWorld('CC_Base_L_Thumb1', lh[1], lh[2]);
+        alignBoneWorld('CC_Base_L_Thumb2', lh[2], lh[3]);
+        alignBoneWorld('CC_Base_L_Thumb3', lh[3], lh[4]);
+        alignBoneWorld('CC_Base_L_Index1', lh[5], lh[6]);
+        alignBoneWorld('CC_Base_L_Index2', lh[6], lh[7]);
+        alignBoneWorld('CC_Base_L_Index3', lh[7], lh[8]);
+        alignBoneWorld('CC_Base_L_Mid1', lh[9], lh[10]);
+        alignBoneWorld('CC_Base_L_Mid2', lh[10], lh[11]);
+        alignBoneWorld('CC_Base_L_Mid3', lh[11], lh[12]);
+        alignBoneWorld('CC_Base_L_Ring1', lh[13], lh[14]);
+        alignBoneWorld('CC_Base_L_Ring2', lh[14], lh[15]);
+        alignBoneWorld('CC_Base_L_Ring3', lh[15], lh[16]);
+        alignBoneWorld('CC_Base_L_Pinky1', lh[17], lh[18]);
+        alignBoneWorld('CC_Base_L_Pinky2', lh[18], lh[19]);
+        alignBoneWorld('CC_Base_L_Pinky3', lh[19], lh[20]);
+    }
+
+    // Fingers — Right Hand
+    if (rh && rh.length === 21) {
+        alignBoneWorld('CC_Base_R_Hand', rh[0], rh[9]);
+        alignBoneWorld('CC_Base_R_Thumb1', rh[1], rh[2]);
+        alignBoneWorld('CC_Base_R_Thumb2', rh[2], rh[3]);
+        alignBoneWorld('CC_Base_R_Thumb3', rh[3], rh[4]);
+        alignBoneWorld('CC_Base_R_Index1', rh[5], rh[6]);
+        alignBoneWorld('CC_Base_R_Index2', rh[6], rh[7]);
+        alignBoneWorld('CC_Base_R_Index3', rh[7], rh[8]);
+        alignBoneWorld('CC_Base_R_Mid1', rh[9], rh[10]);
+        alignBoneWorld('CC_Base_R_Mid2', rh[10], rh[11]);
+        alignBoneWorld('CC_Base_R_Mid3', rh[11], rh[12]);
+        alignBoneWorld('CC_Base_R_Ring1', rh[13], rh[14]);
+        alignBoneWorld('CC_Base_R_Ring2', rh[14], rh[15]);
+        alignBoneWorld('CC_Base_R_Ring3', rh[15], rh[16]);
+        alignBoneWorld('CC_Base_R_Pinky1', rh[17], rh[18]);
+        alignBoneWorld('CC_Base_R_Pinky2', rh[18], rh[19]);
+        alignBoneWorld('CC_Base_R_Pinky3', rh[19], rh[20]);
+    }
+}
+
+// ====== Play Animation Sequence ======
+
+function playSequence(sequence, onDone) {
+    if (!sequence || sequence.length === 0) return;
+    isAnimating = true;
+    document.getElementById('replayBtn').disabled = true;
+    let i = 0;
+    const interval = setInterval(() => {
+        if (i >= sequence.length) {
+            clearInterval(interval);
+            isAnimating = false;
+            document.getElementById('replayBtn').disabled = false;
+            if (onDone) onDone();
+            return;
+        }
+        applyPose(sequence[i]);
+        i++;
+    }, 50);
+}
+
+// ====== Quiz Logic ======
+
+const choicesGrid = document.getElementById('choicesGrid');
+const nextBtn = document.getElementById('nextBtn');
+const replayBtn = document.getElementById('replayBtn');
+const quizLoading = document.getElementById('quizLoading');
+const letters = ['أ', 'ب', 'ج', 'د'];
+
+function updateProgress() {
+    const qNum = score.total + 1;
+    const display = qNum > TOTAL_QUESTIONS ? TOTAL_QUESTIONS : qNum;
+    document.getElementById('questionNum').textContent = `السؤال ${display} من ${TOTAL_QUESTIONS}`;
+    const pct = (score.total / TOTAL_QUESTIONS) * 100;
+    document.getElementById('progressFill').style.width = pct + '%';
+}
+
+async function loadQuestion() {
+    if (quizFinished) return;
+
+    // Show loading
+    choicesGrid.innerHTML = '';
+    nextBtn.classList.remove('show');
+    quizLoading.style.display = 'flex';
+    updateProgress();
+
+    try {
+        const res = await fetch('/api/quiz/question');
+        const data = await res.json();
+
+        if (!res.ok || data.error) {
+            quizLoading.querySelector('p').textContent = 'خطأ: ' + (data.error || 'فشل تحميل السؤال');
+            return;
+        }
+
+        currentSequence = data.sequence;
+        correctIndex = data.correct_index;
+        correctAnswer = data.choices[correctIndex];
+
+        quizLoading.style.display = 'none';
+
+        // Render choices
+        renderChoices(data.choices);
+
+        // Play animation
+        playSequence(currentSequence);
+
+    } catch (err) {
+        quizLoading.querySelector('p').textContent = 'خطأ في الاتصال بالخادم';
+        console.error(err);
+    }
+}
+
+function renderChoices(choices) {
+    choicesGrid.innerHTML = '';
+    choices.forEach((word, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'quiz-choice-btn';
+        btn.innerHTML = `<span class="choice-letter">${letters[idx]}</span>${word}`;
+        btn.addEventListener('click', () => handleAnswer(idx, btn));
+        choicesGrid.appendChild(btn);
+    });
+}
+
+function handleAnswer(selectedIndex, selectedBtn) {
+    if (selectedBtn.classList.contains('answered')) return;
+
+    score.total++;
+    const allBtns = choicesGrid.querySelectorAll('.quiz-choice-btn');
+
+    // Mark all as answered
+    allBtns.forEach(b => b.classList.add('answered'));
+
+    if (selectedIndex === correctIndex) {
+        // Correct!
+        score.correct++;
+        selectedBtn.classList.add('correct');
+        showFeedback('🎉');
+        launchConfetti();
+    } else {
+        // Wrong
+        selectedBtn.classList.add('wrong');
+        allBtns[correctIndex].classList.add('correct');
+        showFeedback('😔');
+    }
+
+    updateScore();
+    updateProgress();
+
+    if (score.total >= TOTAL_QUESTIONS) {
+        // Quiz finished — show results after a short delay
+        setTimeout(() => showFinalResults(), 1800);
+    } else {
+        nextBtn.classList.add('show');
+    }
+}
+
+function updateScore() {
+    document.getElementById('correctCount').textContent = score.correct;
+    document.getElementById('totalCount').textContent = score.total + ' / ' + TOTAL_QUESTIONS;
+    const pct = score.total > 0 ? Math.round((score.correct / score.total) * 100) : 0;
+    document.getElementById('percentScore').textContent = pct + '%';
+}
+
+function showFeedback(emoji) {
+    const overlay = document.getElementById('feedbackOverlay');
+    const emojiEl = document.getElementById('feedbackEmoji');
+    emojiEl.textContent = emoji;
+    overlay.classList.add('show');
+    setTimeout(() => overlay.classList.remove('show'), 1200);
+}
+
+function launchConfetti() {
+    const colors = ['#6366f1', '#a855f7', '#06b6d4', '#34d399', '#fbbf24', '#f87171', '#818cf8'];
+    for (let i = 0; i < 40; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        piece.style.left = Math.random() * 100 + 'vw';
+        piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        piece.style.animationDelay = Math.random() * 0.8 + 's';
+        piece.style.width = (Math.random() * 8 + 6) + 'px';
+        piece.style.height = (Math.random() * 8 + 6) + 'px';
+        document.body.appendChild(piece);
+        setTimeout(() => piece.remove(), 3500);
+    }
+}
+
+// ====== Final Results ======
+
+function showFinalResults() {
+    quizFinished = true;
+    const pct = Math.round((score.correct / TOTAL_QUESTIONS) * 100);
+    const wrong = TOTAL_QUESTIONS - score.correct;
+
+    // Determine grade & message
+    let grade, title, message, icon;
+    if (pct === 100) {
+        grade = 'A+'; title = 'مثالي! 🌟'; icon = '👑';
+        message = 'درجة كاملة! أنت خبير في لغة الإشارة!';
+    } else if (pct >= 90) {
+        grade = 'A'; title = 'ممتاز! 🎉'; icon = '🏆';
+        message = 'أداء متميز جداً! استمر في التعلم!';
+    } else if (pct >= 80) {
+        grade = 'B+'; title = 'جيد جداً! 💪'; icon = '🥇';
+        message = 'مستواك رائع! قريب من الامتياز!';
+    } else if (pct >= 70) {
+        grade = 'B'; title = 'جيد! 👍'; icon = '🥈';
+        message = 'أحسنت! يمكنك التحسن أكثر بالتدريب.';
+    } else if (pct >= 60) {
+        grade = 'C'; title = 'مقبول 📝'; icon = '🥉';
+        message = 'لا بأس، حاول مرة أخرى للتحسن!';
+    } else if (pct >= 40) {
+        grade = 'D'; title = 'يحتاج تحسين 📖'; icon = '💡';
+        message = 'تحتاج المزيد من التدريب. لا تستسلم!';
+    } else {
+        grade = 'F'; title = 'حاول مرة أخرى 🔄'; icon = '📚';
+        message = 'لا تقلق! التعلم يحتاج صبراً. أعد المحاولة!';
+    }
+
+    document.getElementById('resultsIcon').textContent = icon;
+    document.getElementById('resultsTitle').textContent = title;
+    document.getElementById('resultsSubtitle').textContent = 'لقد أنهيت الكويز بنجاح';
+    document.getElementById('resultsGrade').textContent = grade;
+    document.getElementById('resultsMessage').textContent = message;
+    document.getElementById('finalCorrect').textContent = score.correct;
+    document.getElementById('finalWrong').textContent = wrong;
+    document.getElementById('finalPercent').textContent = pct + '%';
+
+    // Animate the ring
+    const ringFill = document.getElementById('ringFill');
+    const circumference = 2 * Math.PI * 60; // r=60
+    ringFill.style.strokeDasharray = circumference;
+    ringFill.style.strokeDashoffset = circumference;
+
+    // Show overlay
+    const overlay = document.getElementById('resultsOverlay');
+    overlay.classList.add('show');
+
+    // Animate ring after a small delay
+    setTimeout(() => {
+        const fillAmount = circumference - (pct / 100) * circumference;
+        ringFill.style.strokeDashoffset = fillAmount;
+    }, 500);
+
+    // Animate score counter
+    let counter = 0;
+    const scoreEl = document.getElementById('ringScore');
+    const step = Math.max(1, Math.floor(score.correct / 30));
+    const counterInterval = setInterval(() => {
+        counter += step;
+        if (counter >= score.correct) { counter = score.correct; clearInterval(counterInterval); }
+        scoreEl.textContent = counter;
+    }, 50);
+
+    // Big confetti for good results
+    if (pct >= 60) {
+        launchConfetti();
+        setTimeout(() => launchConfetti(), 600);
+    }
+}
+
+function restartQuiz() {
+    quizFinished = false;
+    score.correct = 0;
+    score.total = 0;
+    updateScore();
+    updateProgress();
+    document.getElementById('resultsOverlay').classList.remove('show');
+    resetToIdle();
+    loadQuestion();
+}
+
+// ====== Events ======
+
+document.getElementById('restartBtn').addEventListener('click', restartQuiz);
+
+nextBtn.addEventListener('click', () => {
+    if (quizFinished) return;
+    resetToIdle();
+    loadQuestion();
+});
+
+replayBtn.addEventListener('click', () => {
+    if (currentSequence && !isAnimating) {
+        playSequence(currentSequence);
+    }
+});
+
+window.addEventListener('resize', () => {
+    if (camera && renderer) {
+        camera.aspect = container.clientWidth / container.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(container.clientWidth, container.clientHeight);
+    }
+});
+
+// ====== Init ======
+initThreeJS();
+</script>
+</body>
+</html>

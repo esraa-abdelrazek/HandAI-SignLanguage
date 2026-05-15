@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🤟 HandAI Pro - إنشاء حساب جديد</title>
+    
+    <!-- مكتبات بصرية متقدمة -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            /* توحيد الألوان مع صفحة اللوجن */
+            --primary: #6366f1; 
+            --secondary: #a855f7;
+            --dark: #0f172a;
+            --glass: rgba(255, 255, 255, 0.03 );
+            --gradient: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+        }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            /* توحيد لون الخلفية مع اللوجن */
+            background: linear-gradient(135deg, #0f172a 0%, #1a1a3e 50%, #0f172a 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            color: white;
+            margin: 0;
+        }
+
+        .particles-bg {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 0; pointer-events: none;
+        }
+
+        .particle {
+            position: absolute;
+            width: 4px; height: 4px;
+            /* توحيد لون الجسيمات */
+            background: rgba(99, 102, 241, 0.5);
+            border-radius: 50%;
+            animation: float 20s infinite;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(100vh) translateX(0); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(-100vh) translateX(100px); opacity: 0; }
+        }
+
+        .signup-card {
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 30px;
+            padding: 50px 40px;
+            width: 100%;
+            max-width: 450px;
+            box-shadow: 0 20px 60px rgba(99, 102, 241, 0.15);
+            position: relative;
+            z-index: 10;
+            animation: slideIn 1s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: scale(0.9) translateY(40px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .signup-title {
+            font-size: 2.3rem;
+            font-weight: 900;
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-align: center;
+            margin-bottom: 8px;
+        }
+
+        .signup-subtitle {
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.5);
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .flash {
+            padding: 12px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-weight: 600;
+            background: rgba(239, 68, 68, 0.2);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #fca5a5;
+        }
+
+        .form-group { position: relative; margin-bottom: 25px; }
+        
+        .form-input {
+            width: 100%;
+            padding: 15px 18px 15px 45px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1.5px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            color: white;
+            transition: all 0.5s ease;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.3);
+            transform: translateX(-5px);
+        }
+
+        .input-icon {
+            position: absolute;
+            left: 18px; top: 50%;
+            transform: translateY(-50%);
+            color: var(--primary);
+        }
+
+        .btn-signup {
+            width: 100%;
+            padding: 16px;
+            background: var(--gradient);
+            color: white;
+            border: none;
+            border-radius: 15px;
+            font-size: 1.1rem;
+            font-weight: 800;
+            cursor: pointer;
+            transition: 0.4s;
+            box-shadow: 0 12px 35px rgba(99, 102, 241, 0.3);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-signup:hover {
+            transform: translateY(-5px) scale(1.02);
+            box-shadow: 0 20px 50px rgba(168, 85, 247, 0.5);
+        }
+
+        .login-link {
+            margin-top: 35px;
+            text-align: center;
+            font-size: 0.95rem;
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .login-link a {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 700;
+        }
+
+        /* Password Requirements */
+        .password-requirements {
+            margin-top: 10px;
+            padding: 12px 16px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+        .password-requirements .req-title {
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.5);
+            margin-bottom: 8px;
+            font-weight: 700;
+        }
+        .password-requirements .req-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.4);
+            margin-bottom: 4px;
+            transition: all 0.3s;
+        }
+        .password-requirements .req-item i {
+            font-size: 0.75rem;
+            width: 18px;
+            text-align: center;
+        }
+        .password-requirements .req-item.valid {
+            color: #10b981;
+        }
+        .password-requirements .req-item.valid i {
+            color: #10b981;
+        }
+        .password-requirements .req-item.invalid {
+            color: #f43f5e;
+        }
+        .password-requirements .req-item.invalid i {
+            color: #f43f5e;
+        }
+
+        .flash.success {
+            background: rgba(16, 185, 129, 0.2);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            color: #6ee7b7;
+        }
+
+        .username-feedback {
+            font-size: 0.8rem;
+            margin-top: 6px;
+            padding-right: 4px;
+            min-height: 20px;
+        }
+        .username-feedback.taken { color: #f43f5e; }
+        .username-feedback.available { color: #10b981; }
+    </style>
+</head>
+<body>
+    <div class="particles-bg" id="particles-container"></div>
+
+    <div class="signup-card" data-aos="fade-up">
+        <h1 class="signup-title">🤟 انضم إلينا</h1>
+        <p class="signup-subtitle">ابدأ رحلتك في عالم التواصل الذكي اليوم</p>
+
+        <!-- عرض رسائل Flask -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="flash">{{ message }}</div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <form method="POST" id="signupForm">
+            <div class="form-group">
+                <i class="fas fa-user-plus input-icon"></i>
+                <input type="text" name="username" id="usernameInput" class="form-input" placeholder="اسم المستخدم الجديد (3 أحرف على الأقل)" required minlength="3">
+                <div class="username-feedback" id="usernameFeedback"></div>
+            </div>
+
+            <div class="form-group">
+                <i class="fas fa-shield-alt input-icon"></i>
+                <input type="password" name="password" id="passwordInput" class="form-input" placeholder="كلمة المرور القوية" required>
+                <div class="password-requirements" id="passwordReqs">
+                    <div class="req-title">متطلبات كلمة المرور:</div>
+                    <div class="req-item" id="reqLength"><i class="fas fa-circle"></i> 8 أحرف على الأقل</div>
+                    <div class="req-item" id="reqLetters"><i class="fas fa-circle"></i> تحتوي على حروف إنجليزية (A-Z)</div>
+                    <div class="req-item" id="reqNumbers"><i class="fas fa-circle"></i> تحتوي على أرقام (0-9)</div>
+                    <div class="req-item" id="reqSpecial"><i class="fas fa-circle"></i> تحتوي على علامات خاصة (!@#$%^&*)</div>
+                </div>
+            </div>
+
+            <button type="submit" class="btn-signup" id="submitBtn">
+                <span>إنشاء الحساب</span>
+                <i class="fas fa-arrow-left"></i>
+            </button>
+        </form>
+
+        <div class="login-link">
+            لديك حساب بالفعل؟ <a href="{{ url_for('login') }}">سجل دخولك هنا</a>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <script>
+        AOS.init({ duration: 1200 } );
+        const container = document.getElementById('particles-container');
+        for (let i = 0; i < 50; i++) {
+            const p = document.createElement('div');
+            p.className = 'particle';
+            p.style.left = Math.random() * 100 + '%';
+            p.style.animationDelay = Math.random() * 20 + 's';
+            container.appendChild(p);
+        }
+
+        // ===== Username Availability Check =====
+        const usernameInput = document.getElementById('usernameInput');
+        const usernameFeedback = document.getElementById('usernameFeedback');
+        let usernameTimer = null;
+
+        usernameInput.addEventListener('input', function() {
+            const val = this.value.trim();
+            clearTimeout(usernameTimer);
+            if (val.length < 3) {
+                usernameFeedback.textContent = '';
+                usernameFeedback.className = 'username-feedback';
+                return;
+            }
+            usernameFeedback.textContent = 'جارٍ التحقق...';
+            usernameFeedback.className = 'username-feedback';
+            usernameTimer = setTimeout(async () => {
+                try {
+                    const res = await fetch('/api/check_username', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ username: val })
+                    });
+                    const data = await res.json();
+                    usernameFeedback.textContent = data.message;
+                    usernameFeedback.className = 'username-feedback ' + (data.available ? 'available' : 'taken');
+                } catch(e) {
+                    usernameFeedback.textContent = '';
+                }
+            }, 500);
+        });
+
+        // ===== Password Validation =====
+        const passwordInput = document.getElementById('passwordInput');
+        const reqLength = document.getElementById('reqLength');
+        const reqLetters = document.getElementById('reqLetters');
+        const reqNumbers = document.getElementById('reqNumbers');
+        const reqSpecial = document.getElementById('reqSpecial');
+
+        function updateReq(el, isValid) {
+            if (isValid) {
+                el.classList.add('valid');
+                el.classList.remove('invalid');
+                el.querySelector('i').className = 'fas fa-check-circle';
+            } else {
+                el.classList.remove('valid');
+                el.classList.add('invalid');
+                el.querySelector('i').className = 'fas fa-circle';
+            }
+        }
+
+        passwordInput.addEventListener('input', function() {
+            const val = this.value;
+            updateReq(reqLength, val.length >= 8);
+            updateReq(reqLetters, /[a-zA-Z]/.test(val));
+            updateReq(reqNumbers, /[0-9]/.test(val));
+            updateReq(reqSpecial, /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?~`]/.test(val));
+        });
+
+        // ===== Form Validation =====
+        document.getElementById('signupForm').addEventListener('submit', function(e) {
+            const password = passwordInput.value;
+            const username = document.getElementById('usernameInput').value.trim();
+            let errors = [];
+
+            if (username.length < 3) errors.push('اسم المستخدم يجب أن يكون 3 أحرف على الأقل');
+            if (password.length < 8) errors.push('كلمة المرور يجب أن تكون 8 أحرف على الأقل');
+            if (!/[a-zA-Z]/.test(password)) errors.push('كلمة المرور يجب أن تحتوي على حروف إنجليزية');
+            if (!/[0-9]/.test(password)) errors.push('كلمة المرور يجب أن تحتوي على أرقام');
+            if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?~`]/.test(password)) errors.push('كلمة المرور يجب أن تحتوي على علامات خاصة');
+
+            if (errors.length > 0) {
+                e.preventDefault();
+                // Show first error
+                let existingFlash = document.querySelector('.flash');
+                if (!existingFlash) {
+                    existingFlash = document.createElement('div');
+                    existingFlash.className = 'flash';
+                    document.getElementById('signupForm').insertAdjacentElement('beforebegin', existingFlash);
+                }
+                existingFlash.textContent = errors[0];
+            }
+        });
+    </script>
+</body>
+</html>

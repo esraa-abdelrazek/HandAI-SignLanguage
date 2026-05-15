@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>آراء المستخدمين - HandAI Pro</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">
+    <style>
+        .reviews-page { padding: 120px 0 80px; min-height: 100vh; }
+        .reviews-container { max-width: 900px; margin: 0 auto; padding: 0 30px; }
+
+        /* ===== FORM ===== */
+        .review-form-card {
+            background: var(--gradient-card); border: 1px solid var(--glass-border);
+            border-radius: 28px; padding: 40px; margin-bottom: 50px;
+        }
+        .review-form-card h2 { font-size: 1.6rem; font-weight: 900; color: #fff; margin-bottom: 24px; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; font-weight: 700; color: rgba(255,255,255,0.7); margin-bottom: 8px; }
+        .form-textarea {
+            width: 100%; min-height: 120px; padding: 16px 20px;
+            background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border);
+            border-radius: 16px; color: #fff; font-family: 'Cairo', sans-serif;
+            font-size: 1rem; resize: vertical; transition: border-color 0.3s;
+        }
+        .form-textarea:focus { outline: none; border-color: var(--primary); }
+        .form-textarea::placeholder { color: rgba(255,255,255,0.3); }
+
+        /* Stars Rating */
+        .star-rating { display: flex; gap: 6px; direction: ltr; }
+        .star-rating input { display: none; }
+        .star-rating label {
+            font-size: 2rem; color: rgba(255,255,255,0.15); cursor: pointer;
+            transition: all 0.2s;
+        }
+        .star-rating label:hover,
+        .star-rating label:hover ~ label,
+        .star-rating input:checked ~ label { color: var(--amber); }
+        /* Reverse for RTL star selection */
+        .star-rating { flex-direction: row-reverse; justify-content: flex-end; }
+
+        .btn-submit {
+            background: var(--gradient-main); color: #fff; border: none;
+            padding: 14px 40px; border-radius: 50px; font-weight: 800;
+            font-size: 1rem; cursor: pointer; font-family: 'Cairo', sans-serif;
+            box-shadow: 0 4px 20px rgba(99,102,241,0.4); transition: all 0.3s;
+        }
+        .btn-submit:hover { transform: translateY(-3px); box-shadow: 0 8px 30px rgba(99,102,241,0.5); }
+        .btn-submit:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+        .form-msg {
+            margin-top: 16px; padding: 12px 20px; border-radius: 12px;
+            font-weight: 600; display: none;
+        }
+        .form-msg.success { display: block; background: rgba(16,185,129,0.15); color: var(--emerald); border: 1px solid rgba(16,185,129,0.3); }
+        .form-msg.error { display: block; background: rgba(244,63,94,0.15); color: var(--rose); border: 1px solid rgba(244,63,94,0.3); }
+
+        /* ===== REVIEWS LIST ===== */
+        .reviews-list-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 30px;
+        }
+        .reviews-list-header h2 { font-size: 1.6rem; font-weight: 900; color: #fff; }
+        .review-count {
+            background: var(--glass); padding: 6px 16px; border-radius: 50px;
+            color: var(--primary-light); font-weight: 700; font-size: 0.9rem;
+            border: 1px solid var(--glass-border);
+        }
+        .reviews-list { display: flex; flex-direction: column; gap: 20px; }
+        .review-item {
+            background: var(--dark-card); border: 1px solid var(--glass-border);
+            border-radius: 20px; padding: 28px; transition: all 0.3s;
+        }
+        .review-item:hover { border-color: rgba(99,102,241,0.2); transform: translateX(-4px); }
+        .review-item-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .review-item-user { display: flex; align-items: center; gap: 12px; }
+        .review-item-avatar {
+            width: 44px; height: 44px; border-radius: 50%;
+            background: var(--gradient-main); display: flex; align-items: center;
+            justify-content: center; font-weight: 800; font-size: 1.1rem; color: #fff;
+        }
+        .review-item-name { font-weight: 700; color: #fff; }
+        .review-item-date { color: rgba(255,255,255,0.3); font-size: 0.8rem; }
+        .review-item-stars { color: var(--amber); font-size: 0.85rem; }
+        .review-item-text { color: rgba(255,255,255,0.6); line-height: 1.8; }
+        .empty-state {
+            text-align: center; padding: 60px 20px; color: rgba(255,255,255,0.4);
+        }
+        .empty-state i { font-size: 3rem; margin-bottom: 16px; display: block; }
+
+        .back-link {
+            display: inline-flex; align-items: center; gap: 8px;
+            color: var(--primary-light); text-decoration: none; font-weight: 700;
+            margin-bottom: 30px; transition: 0.3s;
+        }
+        .back-link:hover { color: #fff; }
+    </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="nav-main scrolled" id="navbar">
+    <div class="nav-container">
+        <a class="nav-brand" href="{{ url_for('index') }}">🤟 <span>Hand</span>AI</a>
+        <ul class="nav-links">
+            <li><a href="{{ url_for('index') }}">الرئيسية</a></li>
+            <li><a href="{{ url_for('index') }}#features">الميزات</a></li>
+            <li><a href="{{ url_for('index') }}#tools">الأدوات</a></li>
+        </ul>
+        <div class="nav-actions">
+            <div class="nav-user-box">
+                <span style="font-weight:700;color:#fff"><i class="fas fa-user-circle" style="margin-left:6px"></i>{{ current_user.username }}</span>
+                <a href="{{ url_for('logout') }}" class="btn-logout">خروج</a>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<section class="reviews-page">
+    <div class="reviews-container">
+
+        <a href="{{ url_for('index') }}" class="back-link"><i class="fas fa-arrow-right"></i> العودة للرئيسية</a>
+
+        <!-- Write Review Form -->
+        <div class="review-form-card">
+            <h2>✍️ شاركنا رأيك</h2>
+            <form id="reviewForm">
+                <div class="form-group">
+                    <label>تقييمك</label>
+                    <div class="star-rating" id="starRating">
+                        <input type="radio" name="rating" value="5" id="star5" checked>
+                        <label for="star5">★</label>
+                        <input type="radio" name="rating" value="4" id="star4">
+                        <label for="star4">★</label>
+                        <input type="radio" name="rating" value="3" id="star3">
+                        <label for="star3">★</label>
+                        <input type="radio" name="rating" value="2" id="star2">
+                        <label for="star2">★</label>
+                        <input type="radio" name="rating" value="1" id="star1">
+                        <label for="star1">★</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>رأيك في المنصة</label>
+                    <textarea class="form-textarea" id="reviewText" placeholder="اكتب رأيك هنا... ما الذي أعجبك في المنصة؟" maxlength="500"></textarea>
+                </div>
+                <button type="submit" class="btn-submit" id="submitBtn"><i class="fas fa-paper-plane" style="margin-left:8px"></i> إرسال التقييم</button>
+                <div class="form-msg" id="formMsg"></div>
+            </form>
+        </div>
+
+        <!-- Reviews List -->
+        <div class="reviews-list-header">
+            <h2>💬 جميع الآراء</h2>
+            <span class="review-count" id="reviewCount">{{ reviews|length }} رأي</span>
+        </div>
+
+        <div class="reviews-list" id="reviewsList">
+            {% if reviews %}
+                {% for review in reviews %}
+                <div class="review-item">
+                    <div class="review-item-header">
+                        <div class="review-item-user">
+                            <div class="review-item-avatar">{{ review.user.username[0] }}</div>
+                            <div>
+                                <div class="review-item-name">{{ review.user.username }}</div>
+                                <div class="review-item-date">{{ review.created_at.strftime('%Y-%m-%d') if review.created_at else '' }}</div>
+                            </div>
+                        </div>
+                        <div class="review-item-stars">
+                            {% for i in range(review.rating) %}★{% endfor %}{% for i in range(5 - review.rating) %}☆{% endfor %}
+                        </div>
+                    </div>
+                    <p class="review-item-text">{{ review.text }}</p>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="empty-state">
+                    <i class="fas fa-comments"></i>
+                    <p>لا توجد آراء بعد. كن أول من يشارك رأيه!</p>
+                </div>
+            {% endif %}
+        </div>
+
+    </div>
+</section>
+
+<script>
+const form = document.getElementById('reviewForm');
+const formMsg = document.getElementById('formMsg');
+const submitBtn = document.getElementById('submitBtn');
+
+form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = document.getElementById('reviewText').value.trim();
+    const rating = document.querySelector('input[name="rating"]:checked')?.value || 5;
+
+    if (text.length < 3) {
+        formMsg.className = 'form-msg error';
+        formMsg.textContent = 'الرجاء كتابة رأي بطول 3 أحرف على الأقل.';
+        return;
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin" style="margin-left:8px"></i> جارٍ الإرسال...';
+
+    try {
+        const res = await fetch('/api/reviews', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text, rating: parseInt(rating) })
+        });
+        const data = await res.json();
+
+        if (data.success) {
+            formMsg.className = 'form-msg success';
+            formMsg.textContent = '✅ تم إرسال تقييمك بنجاح! شكراً لك.';
+            document.getElementById('reviewText').value = '';
+
+            // Add new review to top of list
+            const emptyState = document.querySelector('.empty-state');
+            if (emptyState) emptyState.remove();
+
+            const r = data.review;
+            const newReview = document.createElement('div');
+            newReview.className = 'review-item';
+            newReview.style.animation = 'fadeInUp 0.5s ease-out';
+            newReview.innerHTML = `
+                <div class="review-item-header">
+                    <div class="review-item-user">
+                        <div class="review-item-avatar">${r.username[0]}</div>
+                        <div>
+                            <div class="review-item-name">${r.username}</div>
+                            <div class="review-item-date">${r.created_at}</div>
+                        </div>
+                    </div>
+                    <div class="review-item-stars">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</div>
+                </div>
+                <p class="review-item-text">${r.text}</p>
+            `;
+            const list = document.getElementById('reviewsList');
+            list.insertBefore(newReview, list.firstChild);
+
+            // Update count
+            const countEl = document.getElementById('reviewCount');
+            const count = list.querySelectorAll('.review-item').length;
+            countEl.textContent = count + ' رأي';
+        } else {
+            formMsg.className = 'form-msg error';
+            formMsg.textContent = data.error || 'حدث خطأ. حاول مرة أخرى.';
+        }
+    } catch (err) {
+        formMsg.className = 'form-msg error';
+        formMsg.textContent = 'حدث خطأ في الاتصال. حاول مرة أخرى.';
+    }
+
+    submitBtn.disabled = false;
+    submitBtn.innerHTML = '<i class="fas fa-paper-plane" style="margin-left:8px"></i> إرسال التقييم';
+    setTimeout(() => { formMsg.className = 'form-msg'; }, 5000);
+});
+</script>
+</body>
+</html>

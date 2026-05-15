@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HandAI Pro - مستقبل التواصل بلغة الإشارة</title>
+    <meta name="description" content="أول منصة ذكاء اصطناعي متكاملة لترجمة لغة الإشارة العربية. تعرّف، تعلّم، وتواصل بسهولة.">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">
+</head>
+<body>
+
+<!-- ===== NAVBAR ===== -->
+<nav class="nav-main" id="navbar">
+    <div class="nav-container">
+        <a class="nav-brand" href="{{ url_for('index') }}">🤟 <span>Hand</span>AI</a>
+        <ul class="nav-links">
+            <li><a href="#hero">الرئيسية</a></li>
+            <li><a href="#features">الميزات</a></li>
+            <li><a href="#how">كيف يعمل</a></li>
+            <li><a href="#tools">الأدوات</a></li>
+            <li><a href="#testimonials">آراء المستخدمين</a></li>
+            <li><a href="{{ url_for('quiz_page') }}">الكويز</a></li>
+            <li><a href="{{ url_for('batch_page') }}">ترجمة النصوص</a></li>
+            <li><a href="{{ url_for('about_page') }}">من نحن</a></li>
+        </ul>
+        <div class="nav-actions">
+            {% if current_user.is_authenticated %}
+            <div class="nav-user-box">
+                <span style="font-weight:700;color:#fff"><i class="fas fa-user-circle" style="margin-left:6px"></i>{{ current_user.username }}</span>
+                <a href="{{ url_for('logout') }}" class="btn-logout">خروج</a>
+            </div>
+            {% else %}
+            <a href="{{ url_for('login') }}" class="btn-login">تسجيل الدخول</a>
+            <a href="{{ url_for('signup') }}" class="btn-cta">ابدأ مجاناً</a>
+            {% endif %}
+        </div>
+    </div>
+</nav>
+
+<!-- ===== HERO ===== -->
+<section class="hero" id="hero">
+    <div class="hero-bg-orbs">
+        <div class="hero-orb"></div>
+        <div class="hero-orb"></div>
+        <div class="hero-orb"></div>
+    </div>
+    <div class="hero-content">
+        <h1>نحن نمنح الإشارة صوتاً<br>ونمنح الكلمات حياة</h1>
+        <p class="hero-desc">أول منصة ذكاء اصطناعي متكاملة تكسر حواجز الصمت، محولةً لغة الإشارة إلى تواصل بشري حي ومفهوم للجميع.</p>
+        <div class="hero-buttons">
+            <a href="{{ url_for('recognition_page') }}" class="btn-hero-primary"><i class="fas fa-camera"></i> ابدأ التعرف المباشر</a>
+            <a href="{{ url_for('generation_page') }}" class="btn-hero-secondary"><i class="fas fa-keyboard"></i> جرب توليد الإشارة</a>
+        </div>
+        {% if not current_user.is_authenticated %}
+        <p class="hero-note"><i class="fas fa-info-circle" style="margin-left:4px"></i> استخدام أدوات الذكاء الاصطناعي يتطلب تسجيل الدخول.</p>
+        {% endif %}
+    </div>
+    <div class="hero-scroll-indicator"><i class="fas fa-chevron-down"></i></div>
+</section>
+
+<!-- ===== STATS ===== -->
+<section class="stats-section" id="stats">
+    <div class="stats-grid">
+        <div class="stat-card reveal"><div class="stat-number" data-count="100">0</div><div class="stat-label">إشارة مدعومة</div></div>
+        <div class="stat-card reveal"><div class="stat-number" data-count="97">0</div><div class="stat-label">% دقة التعرف</div></div>
+        <div class="stat-card reveal"><div class="stat-number" data-count="2">0</div><div class="stat-label">أداة ذكاء اصطناعي</div></div>
+        <div class="stat-card reveal"><div class="stat-number" data-count="24">0</div><div class="stat-label">ساعة متاح</div></div>
+    </div>
+</section>
+
+<!-- ===== FEATURES ===== -->
+<section class="features-section" id="features">
+    <div class="section-header reveal">
+        <div class="section-tag"><i class="fas fa-sparkles"></i> لماذا نحن مميزون</div>
+        <h2 class="section-title">تقنيات متطورة لتواصل بلا حدود</h2>
+        <p class="section-desc">نستخدم أحدث تقنيات الذكاء الاصطناعي والتعلم العميق لجعل التواصل سهلاً وطبيعياً للجميع.</p>
+    </div>
+    <div class="features-grid">
+        <div class="feature-card reveal">
+            <div class="feature-icon purple"><i class="fas fa-brain"></i></div>
+            <h3>تعلم عميق متطور</h3>
+            <p>شبكات عصبية متقدمة لتحليل تسلسل الحركات وفهم الجمل المعقدة وليس فقط الكلمات المنفصلة.</p>
+        </div>
+        <div class="feature-card reveal">
+            <div class="feature-icon blue"><i class="fas fa-video"></i></div>
+            <h3>تعرف فوري بالكاميرا</h3>
+            <p>افتح الكاميرا وابدأ بالإشارة مباشرة. النظام يتعرف على إشاراتك في الوقت الحقيقي بدقة عالية.</p>
+        </div>
+        <div class="feature-card reveal">
+            <div class="feature-icon cyan"><i class="fas fa-robot"></i></div>
+            <h3>أفاتار ثلاثي الأبعاد</h3>
+            <p>نموذج أفاتار متحرك يترجم النصوص العربية إلى حركات لغة إشارة واقعية وطبيعية.</p>
+        </div>
+        <div class="feature-card reveal">
+            <div class="feature-icon green"><i class="fas fa-bolt"></i></div>
+            <h3>سرعة فائقة</h3>
+            <p>معالجة سريعة للغاية تضمن تجربة سلسة دون تأخير ملحوظ في الترجمة.</p>
+        </div>
+        <div class="feature-card reveal">
+            <div class="feature-icon rose"><i class="fas fa-shield-halved"></i></div>
+            <h3>خصوصية تامة</h3>
+            <p>جميع البيانات تُعالج بأمان تام. نحترم خصوصيتك ولا نحفظ أي بيانات شخصية.</p>
+        </div>
+        <div class="feature-card reveal">
+            <div class="feature-icon amber"><i class="fas fa-globe"></i></div>
+            <h3>يعمل عبر المتصفح</h3>
+            <p>لا حاجة لتثبيت أي برنامج. يعمل على جميع الأجهزة عبر المتصفح مباشرة.</p>
+        </div>
+    </div>
+</section>
+
+<!-- ===== HOW IT WORKS ===== -->
+<section class="how-section" id="how">
+    <div class="section-header reveal">
+        <div class="section-tag"><i class="fas fa-route"></i> كيف يعمل النظام</div>
+        <h2 class="section-title">ثلاث خطوات بسيطة</h2>
+        <p class="section-desc">ابدأ رحلتك في التواصل بلغة الإشارة في دقائق معدودة.</p>
+    </div>
+    <div class="steps-container">
+        <div class="step-item reveal">
+            <div class="step-number">١</div>
+            <div class="step-content">
+                <h3>أنشئ حسابك</h3>
+                <p>سجّل حساباً مجانياً في ثوانٍ للوصول إلى جميع أدوات الذكاء الاصطناعي المتقدمة.</p>
+            </div>
+            <div class="step-line"></div>
+        </div>
+        <div class="step-item reveal">
+            <div class="step-number">٢</div>
+            <div class="step-content">
+                <h3>اختر أداتك</h3>
+                <p>استخدم أداة التعرف لترجمة إشاراتك إلى نص، أو أداة التوليد لتحويل النص إلى إشارات.</p>
+            </div>
+            <div class="step-line"></div>
+        </div>
+        <div class="step-item reveal">
+            <div class="step-number">٣</div>
+            <div class="step-content">
+                <h3>تواصل بحرية</h3>
+                <p>استمتع بتواصل سلس وطبيعي بلغة الإشارة مع دقة تعرف تصل إلى 97%.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ===== TOOLS ===== -->
+<section class="tools-section" id="tools">
+    <div class="section-header reveal">
+        <div class="section-tag"><i class="fas fa-wand-magic-sparkles"></i> أدواتنا</div>
+        <h2 class="section-title">أدوات ذكاء اصطناعي قوية</h2>
+        <p class="section-desc">اكتشف أدواتنا المتقدمة المصممة لجعل لغة الإشارة في متناول الجميع.</p>
+    </div>
+    <div class="tools-grid">
+        <div class="tool-card recognition-card reveal">
+            <span class="tool-emoji">📷</span>
+            <h3>التعرف على الإشارات</h3>
+            <p>استخدم الكاميرا أو ارفع فيديو، وسيقوم نظامنا بتحليل حركات يديك وترجمتها فوراً إلى نص عربي مفهوم.</p>
+            <a href="{{ url_for('recognition_page') }}" class="btn-tool primary"><i class="fas fa-play"></i> جرب الآن</a>
+        </div>
+        <div class="tool-card generation-card reveal">
+            <span class="tool-emoji">🤖</span>
+            <h3>توليد لغة الإشارة</h3>
+            <p>اكتب أي كلمة عربية وشاهد الأفاتار ثلاثي الأبعاد يؤدي الإشارة المقابلة بحركات طبيعية وواقعية.</p>
+            <a href="{{ url_for('generation_page') }}" class="btn-tool secondary"><i class="fas fa-play"></i> جرب الآن</a>
+        </div>
+        <div class="tool-card generation-card reveal">
+            <span class="tool-emoji">🧩</span>
+            <h3>كويز لغة الإشارة</h3>
+            <p>اختبر معرفتك! شاهد الأفاتار يؤدي إشارة واختر الكلمة الصحيحة من بين 4 خيارات.</p>
+            <a href="{{ url_for('quiz_page') }}" class="btn-tool secondary"><i class="fas fa-play"></i> ابدأ الكويز</a>
+        </div>
+        <div class="tool-card recognition-card reveal">
+            <span class="tool-emoji">📝</span>
+            <h3>ترجمة النصوص</h3>
+            <p>أدخل جملة أو نص كامل بالعربية وسيقوم النظام بترجمته إلى سلسلة من إشارات لغة الإشارة بشكل تلقائي ومتسلسل.</p>
+            <a href="{{ url_for('batch_page') }}" class="btn-tool primary"><i class="fas fa-play"></i> جرب الآن</a>
+        </div>
+    </div>
+</section>
+
+<!-- ===== TESTIMONIALS ===== -->
+<section class="testimonials-section" id="testimonials">
+    <div class="section-header reveal">
+        <div class="section-tag"><i class="fas fa-comments"></i> آراء المستخدمين</div>
+        <h2 class="section-title">ماذا يقول مستخدمونا</h2>
+        <p class="section-desc">تجارب حقيقية من مستخدمين استفادوا من منصتنا في حياتهم اليومية.</p>
+    </div>
+    <div class="testimonials-grid">
+        {% if reviews %}
+            {% for review in reviews[:6] %}
+            <div class="testimonial-card reveal">
+                <div class="testimonial-stars">{% for i in range(review.rating) %}★{% endfor %}{% for i in range(5 - review.rating) %}☆{% endfor %}</div>
+                <p class="testimonial-text">"{{ review.text }}"</p>
+                <div class="testimonial-author">
+                    <div class="testimonial-avatar">{{ review.user.username[0] }}</div>
+                    <div>
+                        <div class="testimonial-name">{{ review.user.username }}</div>
+                        <div class="testimonial-role">{{ review.created_at.strftime('%Y-%m-%d') if review.created_at else '' }}</div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="testimonial-card reveal" style="grid-column: 1/-1; text-align:center; padding:60px;">
+                <p style="color:rgba(255,255,255,0.4); font-size:1.1rem;"><i class="fas fa-comments" style="font-size:2.5rem; display:block; margin-bottom:16px;"></i>لا توجد آراء بعد. كن أول من يشارك رأيه!</p>
+            </div>
+        {% endif %}
+    </div>
+    {% if current_user.is_authenticated %}
+    <div style="text-align:center; margin-top:40px;" class="reveal">
+        <a href="{{ url_for('reviews_page') }}" class="btn-hero-secondary" style="padding:14px 36px; font-size:1rem;"><i class="fas fa-pen"></i> شارك رأيك</a>
+    </div>
+    {% endif %}
+</section>
+
+<!-- ===== CTA ===== -->
+<section class="cta-section" id="cta">
+    <div class="cta-box reveal" style="margin:0; max-width:100%; border-radius:0; width:100%;">
+        <h2>🤟 ابدأ رحلتك الآن</h2>
+        <p>انضم إلى مجتمع HandAI واكسر حواجز الصمت مع تقنيات الذكاء الاصطناعي المتقدمة.</p>
+        {% if current_user.is_authenticated %}
+        <a href="{{ url_for('recognition_page') }}" class="btn-hero-primary"><i class="fas fa-rocket"></i> انطلق الآن</a>
+        {% else %}
+        <a href="{{ url_for('signup') }}" class="btn-hero-primary"><i class="fas fa-user-plus"></i> أنشئ حسابك مجاناً</a>
+        {% endif %}
+    </div>
+</section>
+
+<!-- ===== FOOTER ===== -->
+<footer class="footer">
+    <div class="footer-grid">
+        <div>
+            <div class="footer-brand">🤟 HandAI Pro</div>
+            <p class="footer-desc">نحن هنا لنصنع فارقاً حقيقياً في حياة الصم وضعاف السمع. منصتنا تجمع بين التكنولوجيا المتقدمة والإنسانية.</p>
+        </div>
+        <div>
+            <div class="footer-title">روابط سريعة</div>
+            <a href="#hero" class="footer-link">الرئيسية</a>
+            <a href="#features" class="footer-link">الميزات</a>
+            <a href="#tools" class="footer-link">الأدوات</a>
+            <a href="#testimonials" class="footer-link">آراء المستخدمين</a>
+        </div>
+        <div>
+            <div class="footer-title">الأدوات</div>
+            <a href="{{ url_for('recognition_page') }}" class="footer-link">التعرف على الإشارات</a>
+            <a href="{{ url_for('generation_page') }}" class="footer-link">توليد لغة الإشارة</a>
+            <a href="{{ url_for('login') }}" class="footer-link">تسجيل الدخول</a>
+            <a href="{{ url_for('signup') }}" class="footer-link">إنشاء حساب</a>
+        </div>
+    </div>
+    <div class="footer-bottom">
+        <p>© 2026 HandAI Pro. جميع الحقوق محفوظة.</p>
+        <div class="footer-socials">
+            <a href="mailto:Esraa.abdelrazek.sayed@gmail.com"><i class="fas fa-envelope"></i></a>
+            <a href="https://www.linkedin.com/in/esraa-abdelrazek-sayed" target="_blank"><i class="fab fa-linkedin"></i></a>
+            <a href="https://github.com/esraa-abdelrazek" target="_blank"><i class="fab fa-github"></i></a>
+        </div>
+    </div>
+</footer>
+
+<!-- ===== CHATBOT ===== -->
+<button class="chat-btn" id="chatBtn" title="المساعد الذكي"><i class="fas fa-comment-dots"></i></button>
+<div class="chat-window" id="chatWindow">
+    <div class="chat-header">
+        <div><i class="fas fa-robot"></i> المساعد الذكي</div>
+        <button class="close-chat" id="closeChat"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="chat-body" id="chatBody">
+        <div class="message bot">مرحباً! أنا المساعد الذكي لـ HandAI. كيف يمكنني مساعدتك اليوم؟</div>
+    </div>
+    <div class="chat-footer">
+        <input type="text" id="chatInput" placeholder="اكتب رسالتك هنا...">
+        <button id="sendChat"><i class="fas fa-paper-plane"></i></button>
+    </div>
+</div>
+
+<!-- ===== VOICE CONTROL BUTTON ===== -->
+<button class="voice-btn" id="voiceBtn" title="التحكم الصوتي"><i class="fas fa-microphone"></i></button>
+<div class="voice-feedback" id="voiceFeedback">
+    <div class="voice-feedback-title">🎤 التحكم الصوتي</div>
+    <div class="voice-feedback-text" id="voiceText">اضغط على الزر وتحدث...</div>
+</div>
+
+<script>
+// ===== NAVBAR SCROLL =====
+window.addEventListener('scroll', () => {
+    document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 50);
+});
+
+// ===== SCROLL REVEAL =====
+const revealElements = document.querySelectorAll('.reveal');
+const revealObserver = new IntersectionObserver((entries) => {
+    entries.forEach((entry, i) => {
+        if (entry.isIntersecting) {
+            setTimeout(() => entry.target.classList.add('visible'), i * 100);
+            revealObserver.unobserve(entry.target);
+        }
+    });
+}, { threshold: 0.1 });
+revealElements.forEach(el => revealObserver.observe(el));
+
+// ===== COUNTER ANIMATION =====
+const counters = document.querySelectorAll('.stat-number[data-count]');
+const counterObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+        if (entry.isIntersecting) {
+            const el = entry.target;
+            const target = +el.dataset.count;
+            let current = 0;
+            const step = Math.max(1, Math.floor(target / 60));
+            const timer = setInterval(() => {
+                current += step;
+                if (current >= target) { current = target; clearInterval(timer); }
+                el.textContent = current + (el.dataset.suffix || '');
+            }, 30);
+            counterObserver.unobserve(el);
+        }
+    });
+}, { threshold: 0.5 });
+counters.forEach(el => counterObserver.observe(el));
+
+// ===== ARABIC VOICE CONTROL =====
+const voiceBtn = document.getElementById('voiceBtn');
+const voiceFeedback = document.getElementById('voiceFeedback');
+const voiceText = document.getElementById('voiceText');
+let recognition = null;
+let isListening = false;
+
+function showFeedback(text, duration) {
+    voiceText.innerHTML = text;
+    voiceFeedback.classList.add('visible');
+    if (duration) setTimeout(() => voiceFeedback.classList.remove('visible'), duration);
+}
+
+function handleVoiceCommand(transcript) {
+    const cmd = transcript.trim();
+    showFeedback('سمعت: <span class="voice-feedback-cmd">"' + cmd + '"</span>', 3000);
+
+    // Scroll commands
+    if (/انزل|نزل|تحت|اسفل|أسفل|مرر.*تحت|مرر.*اسفل/.test(cmd)) {
+        window.scrollBy({ top: 600, behavior: 'smooth' });
+        showFeedback('⬇️ جاري التمرير للأسفل...', 2000);
+        return;
+    }
+    if (/اطلع|طلع|فوق|أعلى|اعلى|مرر.*فوق|مرر.*اعلى/.test(cmd)) {
+        window.scrollBy({ top: -600, behavior: 'smooth' });
+        showFeedback('⬆️ جاري التمرير للأعلى...', 2000);
+        return;
+    }
+    if (/اول الصفح|بداي|ارجع.*اول|روح.*فوق|الاعلى/.test(cmd)) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        showFeedback('🔝 العودة لأعلى الصفحة...', 2000);
+        return;
+    }
+    if (/اخر الصفح|نهاي|روح.*اخر|روح.*تحت|الاسفل/.test(cmd)) {
+        window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+        showFeedback('⬇️ الذهاب لأسفل الصفحة...', 2000);
+        return;
+    }
+
+    // Navigation commands
+    if (/افتح.*تعرف|صفح.*تعرف|التعرف|ترجم.*اشار/.test(cmd)) {
+        showFeedback('📷 جاري فتح صفحة التعرف...', 1500);
+        setTimeout(() => window.location.href = "{{ url_for('recognition_page') }}", 800);
+        return;
+    }
+    if (/افتح.*تولي|صفح.*تولي|التوليد|ولد.*اشار/.test(cmd)) {
+        showFeedback('🤖 جاري فتح صفحة التوليد...', 1500);
+        setTimeout(() => window.location.href = "{{ url_for('generation_page') }}", 800);
+        return;
+    }
+    if (/افتح.*رئيسي|صفح.*رئيسي|الرئيسية|الصفح.*الاول/.test(cmd)) {
+        showFeedback('🏠 جاري فتح الصفحة الرئيسية...', 1500);
+        setTimeout(() => window.location.href = "{{ url_for('index') }}", 800);
+        return;
+    }
+    if (/سجل.*دخول|تسجيل.*دخول|دخول/.test(cmd)) {
+        showFeedback('🔑 جاري فتح تسجيل الدخول...', 1500);
+        setTimeout(() => window.location.href = "{{ url_for('login') }}", 800);
+        return;
+    }
+    if (/انشئ.*حساب|تسجيل|حساب.*جديد|سجل/.test(cmd)) {
+        showFeedback('📝 جاري فتح إنشاء الحساب...', 1500);
+        setTimeout(() => window.location.href = "{{ url_for('signup') }}", 800);
+        return;
+    }
+    if (/كويز|لعب|اختبار|مسابق|اسئل/.test(cmd)) {
+        showFeedback('🧩 جاري فتح الكويز...', 1500);
+        setTimeout(() => window.location.href = "{{ url_for('quiz_page') }}", 800);
+        return;
+    }
+    if (/نصوص|ترجم.*نص|ترجم.*جمل|جمل|ترجمة النصوص/.test(cmd)) {
+        showFeedback('📝 جاري فتح ترجمة النصوص...', 1500);
+        setTimeout(() => window.location.href = "{{ url_for('batch_page') }}", 800);
+        return;
+    }
+    if (/من.*نحن|عنا|حول|فريق|معلومات/.test(cmd)) {
+        showFeedback('👥 جاري فتح صفحة من نحن...', 1500);
+        setTimeout(() => window.location.href = "{{ url_for('about_page') }}", 800);
+        return;
+    }
+    if (/شارك.*رأي|اكتب.*رأي|صفح.*اراء|تقييمات/.test(cmd)) {
+        showFeedback('✍️ جاري فتح صفحة التقييمات...', 1500);
+        setTimeout(() => window.location.href = "{{ url_for('reviews_page') }}", 800);
+        return;
+    }
+    if (/خروج|تسجيل.*خروج|اخرج/.test(cmd)) {
+        showFeedback('🚪 جاري تسجيل الخروج...', 1500);
+        setTimeout(() => window.location.href = "{{ url_for('logout') }}", 800);
+        return;
+    }
+
+    // Section navigation
+    if (/ميزات|المميزات|لماذا/.test(cmd)) {
+        document.getElementById('features').scrollIntoView({ behavior: 'smooth' });
+        showFeedback('✨ الانتقال لقسم الميزات...', 2000);
+        return;
+    }
+    if (/كيف.*يعمل|خطوات|الخطوات/.test(cmd)) {
+        document.getElementById('how').scrollIntoView({ behavior: 'smooth' });
+        showFeedback('📋 الانتقال لقسم كيف يعمل...', 2000);
+        return;
+    }
+    if (/ادوات|أدوات|الادوات|الأدوات/.test(cmd)) {
+        document.getElementById('tools').scrollIntoView({ behavior: 'smooth' });
+        showFeedback('🛠️ الانتقال لقسم الأدوات...', 2000);
+        return;
+    }
+    if (/اراء|آراء|تقييم|مستخدمين/.test(cmd)) {
+        document.getElementById('testimonials').scrollIntoView({ behavior: 'smooth' });
+        showFeedback('💬 الانتقال لآراء المستخدمين...', 2000);
+        return;
+    }
+    if (/مساعد|اوامر|أوامر|ساعد/.test(cmd)) {
+        showFeedback(
+            '📌 <b>الأوامر المتاحة:</b><br>' +
+            '• "انزل لتحت" أو "اطلع لفوق"<br>' +
+            '• "افتح صفحة التعرف"<br>' +
+            '• "افتح صفحة التوليد"<br>' +
+            '• "افتح الكويز" أو "ترجمة النصوص"<br>' +
+            '• "من نحن" أو "تسجيل خروج"<br>' +
+            '• "الميزات" أو "الأدوات"<br>' +
+            '• "سجل دخول" أو "أنشئ حساب"', 6000
+        );
+        return;
+    }
+
+    showFeedback('❓ لم أفهم الأمر. قل <span class="voice-feedback-cmd">"مساعدة"</span> لعرض الأوامر.', 3000);
+}
+
+let wantListening = false;
+
+if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    recognition = new SpeechRecognition();
+    recognition.lang = 'ar-SA';
+    recognition.continuous = true;
+    recognition.interimResults = false;
+
+    recognition.onstart = () => {
+        isListening = true;
+        voiceBtn.classList.add('listening');
+        voiceBtn.innerHTML = '<i class="fas fa-microphone-slash"></i>';
+        showFeedback('🎤 الميكروفون مفتوح. تحدث في أي وقت...<br><small style="opacity:0.6">اضغط الزر مرة أخرى للإيقاف</small>');
+    };
+    recognition.onresult = (e) => {
+        const last = e.results.length - 1;
+        const transcript = e.results[last][0].transcript;
+        handleVoiceCommand(transcript);
+    };
+    recognition.onerror = (e) => {
+        if (e.error === 'no-speech') {
+            // Don't stop, just silently continue
+            return;
+        }
+        if (e.error === 'aborted') return;
+        showFeedback('⚠️ حدث خطأ: ' + e.error, 3000);
+    };
+    recognition.onend = () => {
+        isListening = false;
+        // Auto-restart if user still wants listening
+        if (wantListening) {
+            try { recognition.start(); } catch(e) {}
+            return;
+        }
+        voiceBtn.classList.remove('listening');
+        voiceBtn.innerHTML = '<i class="fas fa-microphone"></i>';
+        voiceFeedback.classList.remove('visible');
+    };
+
+    voiceBtn.addEventListener('click', () => {
+        if (wantListening) {
+            // Turn OFF
+            wantListening = false;
+            recognition.stop();
+            showFeedback('🔇 تم إيقاف الميكروفون.', 2000);
+        } else {
+            // Turn ON
+            wantListening = true;
+            recognition.start();
+        }
+    });
+} else {
+    voiceBtn.style.display = 'none';
+}
+
+// ===== CHATBOT LOGIC (ChatGPT API) =====
+const chatBtn = document.getElementById('chatBtn');
+const chatWindow = document.getElementById('chatWindow');
+const closeChat = document.getElementById('closeChat');
+const chatBody = document.getElementById('chatBody');
+const chatInput = document.getElementById('chatInput');
+const sendChat = document.getElementById('sendChat');
+const chatSessionId = 'session_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+
+chatBtn.addEventListener('click', () => chatWindow.classList.toggle('open'));
+closeChat.addEventListener('click', () => chatWindow.classList.remove('open'));
+
+function addMessage(text, isUser) {
+    const msgDiv = document.createElement('div');
+    msgDiv.className = 'message ' + (isUser ? 'user' : 'bot');
+    msgDiv.textContent = text;
+    chatBody.appendChild(msgDiv);
+    chatBody.scrollTop = chatBody.scrollHeight;
+    return msgDiv;
+}
+
+function showTyping() {
+    const typing = document.createElement('div');
+    typing.className = 'message bot';
+    typing.id = 'typingIndicator';
+    typing.innerHTML = '<span style="opacity:0.6">جارٍ الكتابة...</span>';
+    chatBody.appendChild(typing);
+    chatBody.scrollTop = chatBody.scrollHeight;
+}
+
+function removeTyping() {
+    const t = document.getElementById('typingIndicator');
+    if (t) t.remove();
+}
+
+async function handleUserMessage() {
+    const text = chatInput.value.trim();
+    if (!text) return;
+    
+    addMessage(text, true);
+    chatInput.value = '';
+    chatInput.disabled = true;
+    sendChat.disabled = true;
+    showTyping();
+    
+    try {
+        const res = await fetch('/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message: text, session_id: chatSessionId })
+        });
+        const data = await res.json();
+        removeTyping();
+        addMessage(data.reply || 'عذراً، حدث خطأ.', false);
+    } catch(e) {
+        removeTyping();
+        addMessage('عذراً، لم أتمكن من الاتصال بالخادم. حاول مرة أخرى.', false);
+    }
+    
+    chatInput.disabled = false;
+    sendChat.disabled = false;
+    chatInput.focus();
+}
+
+sendChat.addEventListener('click', handleUserMessage);
+chatInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') handleUserMessage();
+});
+</script>
+</body>
+</html>

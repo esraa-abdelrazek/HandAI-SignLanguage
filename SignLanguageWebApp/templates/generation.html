@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>توليد الإشارة - النسخة التصحيحية الشاملة</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        body { font-family: 'Cairo', sans-serif; background: #0f172a; color: white; margin: 0; }
+        .bg-gradient-custom { background: linear-gradient(135deg, #667eea 0%, #764ba2 100% ); }
+        .glass { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .loader { border-top-color: #764ba2; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        #avatarContainer { width: 100%; height: 600px; border-radius: 24px; overflow: hidden; background: linear-gradient(180deg, #f0f4f8 0%, #d9e2ec 40%, #bcccdc 100%); position: relative; border: 2px solid rgba(102, 126, 234, 0.3); }
+        canvas { width: 100%; height: 100%; display: block; }
+        .voice-btn {
+            position: fixed; bottom: 30px; left: 30px; z-index: 9999;
+            width: 60px; height: 60px; border-radius: 50%;
+            background: linear-gradient(135deg, #6366f1, #a855f7, #06b6d4);
+            border: none; color: #fff; font-size: 1.5rem; cursor: pointer;
+            box-shadow: 0 8px 30px rgba(99,102,241,0.5); transition: all 0.3s;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .voice-btn:hover { transform: scale(1.1); }
+        .voice-btn.listening { animation: voicePulse 1.5s infinite; }
+        @keyframes voicePulse {
+            0% { box-shadow: 0 0 0 0 rgba(99,102,241,0.7); }
+            70% { box-shadow: 0 0 0 20px rgba(99,102,241,0); }
+            100% { box-shadow: 0 0 0 0 rgba(99,102,241,0); }
+        }
+        .voice-feedback {
+            position: fixed; bottom: 100px; left: 30px; z-index: 9999;
+            background: rgba(2,6,23,0.95); backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.08); border-radius: 20px;
+            padding: 16px 24px; min-width: 280px; max-width: 350px;
+            opacity: 0; transform: translateY(20px);
+            transition: all 0.4s cubic-bezier(.4,0,.2,1); pointer-events: none;
+        }
+        .voice-feedback.visible { opacity: 1; transform: translateY(0); pointer-events: auto; }
+        .voice-feedback-title { font-weight: 700; font-size: 0.85rem; color: #818cf8; margin-bottom: 6px; }
+        .voice-feedback-text { color: rgba(255,255,255,0.7); font-size: 0.9rem; }
+    </style>
+</head>
+<body class="min-h-screen">
+    <nav class="p-6 bg-gradient-custom shadow-lg flex justify-between items-center">
+        <h1 class="text-2xl font-bold">⌨️ مترجم لغة الإشارة (النسخة التصحيحية)</h1>
+        <a href="/" class="text-white hover:underline">العودة للرئيسية</a>
+    </nav>
+
+    <main class="container mx-auto px-6 py-12 max-w-5xl">
+        <div class="glass p-8 rounded-3xl text-center">
+            <h2 class="text-3xl font-bold mb-4">نظام التتبع الدقيق (LookAt System)</h2>
+            <p class="text-slate-400 mb-8">تم تصحيح المحاور وإضافة نقاط تتبع مرئية لضمان دقة الحركة.</p>
+            
+            <div class="flex gap-4 mb-8">
+                <input type="text" id="wordInput" placeholder="اكتب كلمة أو جملة هنا..." class="flex-1 bg-white/10 border border-white/20 rounded-2xl px-6 py-4 focus:outline-none focus:ring-2 focus:ring-purple-500 transition-all text-xl">
+                <button id="generateBtn" class="bg-gradient-custom px-10 py-4 rounded-2xl font-bold text-lg hover:scale-105 transition-transform">توليد الحركة 🚀</button>
+            </div>
+
+            <div id="loader" class="hidden flex flex-col items-center py-6">
+                <div class="loader ease-linear rounded-full border-8 border-t-8 border-gray-200 h-16 w-16 mb-4"></div>
+                <p class="text-purple-400 animate-pulse">جاري مزامنة العظام مع نقاط التتبع...</p>
+            </div>
+
+            <div id="resultContainer" class="animate-fadeIn">
+                <div id="avatarContainer"></div>
+                <div class="mt-4 flex justify-center gap-4">
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" id="showMarkers" class="w-5 h-5 accent-purple-500">
+                        <span>إظهار نقاط التتبع (Debug Markers)</span>
+                    </label>
+                </div>
+                <p id="statusMsg" class="mt-4 text-slate-400 font-bold"></p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Voice Control -->
+    <button class="voice-btn" id="voiceBtn" title="التحكم الصوتي"><i class="fas fa-microphone"></i></button>
+    <div class="voice-feedback" id="voiceFeedback">
+        <div class="voice-feedback-title">🎤 التحكم الصوتي</div>
+        <div class="voice-feedback-text" id="voiceText">اضغط وتحدث...</div>
+    </div>
+
+    <script>
+        // ============ حالة التطبيق ============
+        let scene, camera, renderer, model, controls;
+        const container = document.getElementById('avatarContainer');
+        const bonesMap = {};
+        const debugMarkers = [];
+        let avatarLoaded = false;
+        let isAnimating = false;
+        let avatarScale = 3.0;   // معامل تحويل إحداثيات MediaPipe → Three.js
+        let avatarCenterY = 1.25; // مركز الأفاتار الرأسي
+
+        // فهرس نقاط MediaPipe Pose
+        const mp = { 
+            NOSE: 0, 
+            L_SHOULDER: 11, R_SHOULDER: 12, 
+            L_ELBOW: 13, R_ELBOW: 14, 
+            L_WRIST: 15, R_WRIST: 16 
+        };
+
+        // ============ أدوات مساعدة ============
+        
+        // البحث عن أول عظمة فرعية لها موضع واضح
+        function findBoneChild(bone) {
+            for (let i = 0; i < bone.children.length; i++) {
+                if (bone.children[i].isBone && bone.children[i].position.lengthSq() > 0.0001) {
+                    return bone.children[i];
+                }
+            }
+            return null;
+        }
+
+        // تحويل إحداثيات MediaPipe إلى فضاء Three.js
+        function mpToWorld(point) {
+            if (!point || point.length < 3) return new THREE.Vector3(0, 0, 0);
+            // MediaPipe: x(0-1, يسار←يمين), y(0-1, أعلى←أسفل), z(عمق)
+            // Three.js: x(يمين), y(أعلى), z(نحو المشاهد)
+            const x = (point[0] - 0.5) * avatarScale;
+            const y = (0.5 - point[1]) * avatarScale + avatarCenterY;
+            const z = -point[2] * avatarScale;
+            return new THREE.Vector3(x, y, z);
+        }
+
+        // ============ وضعية الوقوف الطبيعية ============
+
+        function setIdlePose() {
+            if (!model) return;
+            model.updateMatrixWorld(true);
+
+            // تحويل الذراعين من وضع T (أفقي) إلى وضع طبيعي (بجانب الجسم)
+            const armConfigs = [
+                { upper: 'CC_Base_L_Upperarm', forearm: 'CC_Base_L_Forearm', sign: 1 },
+                { upper: 'CC_Base_R_Upperarm', forearm: 'CC_Base_R_Forearm', sign: -1 }
+            ];
+
+            for (const cfg of armConfigs) {
+                const upperBone = bonesMap[cfg.upper];
+                const forearmBone = bonesMap[cfg.forearm];
+                if (!upperBone) continue;
+
+                // === الذراع العلوي: من أفقي إلى رأسي ===
+                const upperChild = forearmBone || findBoneChild(upperBone);
+                if (upperChild) {
+                    const bonePos = new THREE.Vector3();
+                    const childPos = new THREE.Vector3();
+                    upperBone.getWorldPosition(bonePos);
+                    upperChild.getWorldPosition(childPos);
+                    const currentDir = new THREE.Vector3().subVectors(childPos, bonePos).normalize();
+
+                    // الهدف: لأسفل مع ميل خفيف للخارج (بدون إزاحة أمامية/خلفية)
+                    const targetDir = new THREE.Vector3(cfg.sign * 0.15, -0.98, 0).normalize();
+
+                    // حساب الدوران في الفضاء العالمي
+                    const rot = new THREE.Quaternion().setFromUnitVectors(currentDir, targetDir);
+                    const worldQ = new THREE.Quaternion();
+                    upperBone.getWorldQuaternion(worldQ);
+                    const newQ = new THREE.Quaternion().multiplyQuaternions(rot, worldQ);
+
+                    // تحويل إلى الفضاء المحلي
+                    if (upperBone.parent) {
+                        const pQ = new THREE.Quaternion();
+                        upperBone.parent.getWorldQuaternion(pQ);
+                        upperBone.quaternion.copy(pQ.clone().invert().multiply(newQ));
+                    } else {
+                        upperBone.quaternion.copy(newQ);
+                    }
+                    upperBone.updateMatrixWorld(true);
+                }
+
+                // === الساعد: انحناء خفيف طبيعي ===
+                if (forearmBone) {
+                    const forearmChild = findBoneChild(forearmBone);
+                    if (forearmChild) {
+                        const fPos = new THREE.Vector3();
+                        const fcPos = new THREE.Vector3();
+                        forearmBone.getWorldPosition(fPos);
+                        forearmChild.getWorldPosition(fcPos);
+                        const fDir = new THREE.Vector3().subVectors(fcPos, fPos).normalize();
+
+                        // الهدف: لأسفل مباشرة (بدون إزاحة أمامية/خلفية)
+                        const fTarget = new THREE.Vector3(cfg.sign * 0.08, -0.99, 0).normalize();
+
+                        const fRot = new THREE.Quaternion().setFromUnitVectors(fDir, fTarget);
+                        const fWorldQ = new THREE.Quaternion();
+                        forearmBone.getWorldQuaternion(fWorldQ);
+                        const fNewQ = new THREE.Quaternion().multiplyQuaternions(fRot, fWorldQ);
+
+                        if (forearmBone.parent) {
+                            const fpQ = new THREE.Quaternion();
+                            forearmBone.parent.getWorldQuaternion(fpQ);
+                            forearmBone.quaternion.copy(fpQ.clone().invert().multiply(fNewQ));
+                        }
+                        forearmBone.updateMatrixWorld(true);
+                    }
+                }
+            }
+
+            model.updateMatrixWorld(true);
+
+            // حفظ وضعية الراحة كمرجع للرسوم المتحركة
+            for (let name in bonesMap) {
+                bonesMap[name].userData.idleQuat = bonesMap[name].quaternion.clone();
+            }
+
+            console.log("✅ وضعية الوقوف الطبيعية - الذراعان بجانب الجسم");
+        }
+
+        // ============ إعداد المشهد ============
+
+        function initThreeJS() {
+            console.log("=== SCENE v6 - Natural Pose ===");
+            scene = new THREE.Scene();
+
+            camera = new THREE.PerspectiveCamera(30, container.clientWidth / container.clientHeight, 0.1, 1000);
+            camera.position.set(0, 0.85, 4.5);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setClearColor(0x000000, 0);
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.2;
+            renderer.outputEncoding = THREE.sRGBEncoding;
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.target.set(0, 0.85, 0);
+            controls.enablePan = true;
+            controls.update();
+
+            // إضاءة مشرقة ومتساوية
+            scene.add(new THREE.AmbientLight(0xffffff, 1.6));
+            const keyLight = new THREE.DirectionalLight(0xffffff, 1.0);
+            keyLight.position.set(2, 8, 6);
+            scene.add(keyLight);
+            const fillLight = new THREE.DirectionalLight(0xdce6f0, 0.6);
+            fillLight.position.set(-4, 4, 4);
+            scene.add(fillLight);
+            const rimLight = new THREE.DirectionalLight(0xffffff, 0.4);
+            rimLight.position.set(0, 3, -5);
+            scene.add(rimLight);
+            const groundLight = new THREE.HemisphereLight(0xdce6f0, 0x8fa4b8, 0.5);
+            scene.add(groundLight);
+
+            // نقاط التتبع (Debug)
+            const markerGeo = new THREE.SphereGeometry(0.02, 8, 8);
+            const markerMat = new THREE.MeshBasicMaterial({ color: 0x00ff00 });
+            for (let i = 0; i < 33; i++) {
+                const marker = new THREE.Mesh(markerGeo, markerMat.clone());
+                marker.visible = false;
+                scene.add(marker);
+                debugMarkers.push(marker);
+            }
+
+            // تحميل نموذج الأفاتار
+            new THREE.GLTFLoader().load('/static/avatar/avatar.glb?v=' + new Date().getTime(), (gltf) => {
+                model = gltf.scene;
+
+                // حساب الحجم والتوسيط التلقائي
+                const box = new THREE.Box3().setFromObject(model);
+                const size = box.getSize(new THREE.Vector3());
+                const center = box.getCenter(new THREE.Vector3());
+
+                const targetHeight = 2.5;
+                const scaleFactor = targetHeight / size.y;
+                model.scale.set(scaleFactor, scaleFactor, scaleFactor);
+
+                box.setFromObject(model);
+                box.getCenter(center);
+
+                model.position.x = -center.x;
+                model.position.y = -center.y + (targetHeight * 0.5);
+                model.position.z = -center.z;
+
+                scene.add(model);
+
+                // تسجيل جميع العظام
+                model.traverse(o => {
+                    if (o.isBone) {
+                        bonesMap[o.name] = o;
+                        o.userData.initialQuat = o.quaternion.clone(); // وضع T الأصلي
+                    }
+                });
+
+                // ضبط معاملات التحويل بناءً على أبعاد الأفاتار
+                avatarScale = targetHeight * 1.2;
+                avatarCenterY = targetHeight * 0.5;
+
+                // ✨ تطبيق وضعية الوقوف الطبيعية (ذراعان بجانب الجسم)
+                setIdlePose();
+
+                controls.target.set(0, targetHeight * 0.5, 0);
+                controls.update();
+
+                avatarLoaded = true;
+                document.getElementById('statusMsg').innerText = "الأفاتار جاهز للعمل.";
+            });
+
+            animate();
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            renderer.render(scene, camera);
+        }
+
+        // ============ إعادة الوضعية ============
+
+        // العودة إلى وضعية الوقوف الطبيعية (وليس وضع T)
+        function resetToIdle() {
+            for (let name in bonesMap) {
+                const bone = bonesMap[name];
+                if (bone.userData.idleQuat) {
+                    bone.quaternion.copy(bone.userData.idleQuat);
+                } else {
+                    bone.quaternion.copy(bone.userData.initialQuat);
+                }
+            }
+            if (model) model.updateMatrixWorld(true);
+        }
+
+        // ============ محاذاة العظام - نظام عالمي محسّن ============
+
+        // محاذاة عظمة لتشير من نقطة بداية إلى نقطة نهاية (في الفضاء العالمي)
+        function alignBoneWorld(boneName, startPt, endPt) {
+            const bone = bonesMap[boneName];
+            if (!bone || !startPt || !endPt) return;
+
+            // حساب الاتجاه المستهدف من بيانات MediaPipe
+            const startPos = mpToWorld(startPt);
+            const endPos = mpToWorld(endPt);
+            const targetDir = new THREE.Vector3().subVectors(endPos, startPos);
+            if (targetDir.lengthSq() < 0.0001) return;
+            targetDir.normalize();
+
+            // إعادة العظمة لوضعية الراحة أولاً
+            bone.quaternion.copy(bone.userData.idleQuat || bone.userData.initialQuat);
+            bone.updateMatrixWorld(true);
+
+            // حساب الاتجاه الحالي للعظمة في الفضاء العالمي
+            const childBone = findBoneChild(bone);
+            let currentDir;
+
+            if (childBone) {
+                const boneWorldPos = new THREE.Vector3();
+                const childWorldPos = new THREE.Vector3();
+                bone.getWorldPosition(boneWorldPos);
+                childBone.getWorldPosition(childWorldPos);
+                currentDir = new THREE.Vector3().subVectors(childWorldPos, boneWorldPos).normalize();
+            } else {
+                // احتياطي: استخدام محور Y المحلي محولاً للعالمي
+                currentDir = new THREE.Vector3(0, 1, 0);
+                const worldQuat = new THREE.Quaternion();
+                bone.getWorldQuaternion(worldQuat);
+                currentDir.applyQuaternion(worldQuat);
+            }
+
+            if (currentDir.lengthSq() < 0.0001) return;
+
+            // حساب الدوران من الاتجاه الحالي إلى المستهدف (في الفضاء العالمي)
+            const rotation = new THREE.Quaternion().setFromUnitVectors(currentDir, targetDir);
+
+            // تطبيق الدوران على التوجيه العالمي الحالي للعظمة
+            const boneWorldQuat = new THREE.Quaternion();
+            bone.getWorldQuaternion(boneWorldQuat);
+            const newWorldQuat = new THREE.Quaternion().multiplyQuaternions(rotation, boneWorldQuat);
+
+            // تحويل إلى الفضاء المحلي (نسبة للعظمة الأم)
+            if (bone.parent) {
+                const parentQuat = new THREE.Quaternion();
+                bone.parent.getWorldQuaternion(parentQuat);
+                bone.quaternion.copy(parentQuat.clone().invert().multiply(newWorldQuat));
+            } else {
+                bone.quaternion.copy(newWorldQuat);
+            }
+
+            bone.updateMatrixWorld(true);
+        }
+
+        // تصحيح موضع المعصم - IK باستخدام اتجاه MediaPipe النسبي
+        function correctWristPosition(upperArmName, forearmName, shoulderPt, wristPt, elbowPt) {
+            const upperArm = bonesMap[upperArmName];
+            const forearm = bonesMap[forearmName];
+            if (!upperArm || !forearm || !wristPt || !shoulderPt) return;
+
+            // البحث عن عظمة اليد (فرع الساعد)
+            const handBone = findBoneChild(forearm);
+            if (!handBone) return;
+
+            // الموضع الفعلي للمعصم والكتف في الأفاتار
+            const actualWristPos = new THREE.Vector3();
+            handBone.getWorldPosition(actualWristPos);
+            const shoulderPos = new THREE.Vector3();
+            upperArm.getWorldPosition(shoulderPos);
+
+            // الاتجاه الحالي: كتف الأفاتار → معصم الأفاتار
+            const currentDir = new THREE.Vector3().subVectors(actualWristPos, shoulderPos);
+            if (currentDir.lengthSq() < 0.0001) return;
+            currentDir.normalize();
+
+            // الاتجاه المستهدف: من بيانات MediaPipe (كتف → معصم)
+            // هذا الاتجاه نسبي ولا يعتمد على مطابقة الإحداثيات المطلقة
+            const mpShoulder = mpToWorld(shoulderPt);
+            const mpWrist = mpToWorld(wristPt);
+            const targetDir = new THREE.Vector3().subVectors(mpWrist, mpShoulder);
+            if (targetDir.lengthSq() < 0.0001) return;
+            targetDir.normalize();
+
+            // حساب دوران التصحيح
+            const correctionRot = new THREE.Quaternion().setFromUnitVectors(currentDir, targetDir);
+
+            // تطبيق التصحيح على الذراع العلوي
+            const armWorldQuat = new THREE.Quaternion();
+            upperArm.getWorldQuaternion(armWorldQuat);
+            const correctedWorldQuat = new THREE.Quaternion().multiplyQuaternions(correctionRot, armWorldQuat);
+
+            // تحويل إلى فضاء محلي
+            if (upperArm.parent) {
+                const parentQuat = new THREE.Quaternion();
+                upperArm.parent.getWorldQuaternion(parentQuat);
+                upperArm.quaternion.copy(parentQuat.clone().invert().multiply(correctedWorldQuat));
+            } else {
+                upperArm.quaternion.copy(correctedWorldQuat);
+            }
+            upperArm.updateMatrixWorld(true);
+
+            // لا نعيد محاذاة الساعد هنا!
+            // الساعد كعظمة فرعية يتبع تلقائياً دوران الذراع العلوي
+            // مما يحافظ على اتساق التصحيح
+        }
+
+        // ============ تطبيق الحركة ============
+
+        function applyPose(poseData) {
+            if (!avatarLoaded || !poseData) return;
+            resetToIdle();
+
+            const pose = poseData.pose;
+            const lh = poseData.left_hand;
+            const rh = poseData.right_hand;
+            const showMarkersFlag = document.getElementById('showMarkers').checked;
+
+            // تحديث نقاط التتبع المرئية
+            if (pose && pose.length > 0) {
+                pose.forEach((p, idx) => {
+                    if (debugMarkers[idx]) {
+                        const worldPos = mpToWorld(p);
+                        debugMarkers[idx].position.copy(worldPos);
+                        debugMarkers[idx].visible = showMarkersFlag;
+                    }
+                });
+            }
+
+            if (pose) {
+                // === الخطوة 1: محاذاة اتجاهية (shoulder→elbow, elbow→wrist) ===
+                alignBoneWorld('CC_Base_L_Upperarm', pose[mp.L_SHOULDER], pose[mp.L_ELBOW]);
+                alignBoneWorld('CC_Base_L_Forearm', pose[mp.L_ELBOW], pose[mp.L_WRIST]);
+
+                alignBoneWorld('CC_Base_R_Upperarm', pose[mp.R_SHOULDER], pose[mp.R_ELBOW]);
+                alignBoneWorld('CC_Base_R_Forearm', pose[mp.R_ELBOW], pose[mp.R_WRIST]);
+
+                // === الخطوة 2: تصحيح موضعي IK (تكراري) لضمان وصول المعصم للموقع الصحيح ===
+                // تكرار مرتين للتقارب الأفضل
+                for (let ik = 0; ik < 2; ik++) {
+                    correctWristPosition('CC_Base_L_Upperarm', 'CC_Base_L_Forearm', pose[mp.L_SHOULDER], pose[mp.L_WRIST], pose[mp.L_ELBOW]);
+                    correctWristPosition('CC_Base_R_Upperarm', 'CC_Base_R_Forearm', pose[mp.R_SHOULDER], pose[mp.R_WRIST], pose[mp.R_ELBOW]);
+                }
+
+                // === الرأس: حركة خفيفة ومحافظة بناءً على موضع الأنف ===
+                if (bonesMap['CC_Base_Head'] && pose[mp.NOSE]) {
+                    const headBone = bonesMap['CC_Base_Head'];
+                    const noseX = pose[mp.NOSE][0] - 0.5;  // انحراف أفقي
+                    const noseY = pose[mp.NOSE][1] - 0.35;  // انحراف رأسي
+
+                    const headEuler = new THREE.Euler(
+                        Math.max(-0.15, Math.min(0.15, -noseY * 0.3)),  // إمالة أمام/خلف
+                        Math.max(-0.2, Math.min(0.2, noseX * 0.3)),     // دوران يمين/يسار
+                        0,
+                        'XYZ'
+                    );
+                    const headQuat = new THREE.Quaternion().setFromEuler(headEuler);
+                    const idleQuat = headBone.userData.idleQuat || headBone.userData.initialQuat;
+                    headBone.quaternion.copy(idleQuat.clone().multiply(headQuat));
+                    headBone.updateMatrixWorld(true);
+                }
+            }
+
+            // === حركة الأصابع (اليد اليسرى) ===
+            if (lh && lh.length === 21) {
+                alignBoneWorld('CC_Base_L_Hand', lh[0], lh[9]);
+                // إبهام
+                alignBoneWorld('CC_Base_L_Thumb1', lh[1], lh[2]);
+                alignBoneWorld('CC_Base_L_Thumb2', lh[2], lh[3]);
+                alignBoneWorld('CC_Base_L_Thumb3', lh[3], lh[4]);
+                // سبابة
+                alignBoneWorld('CC_Base_L_Index1', lh[5], lh[6]);
+                alignBoneWorld('CC_Base_L_Index2', lh[6], lh[7]);
+                alignBoneWorld('CC_Base_L_Index3', lh[7], lh[8]);
+                // وسطى
+                alignBoneWorld('CC_Base_L_Mid1', lh[9], lh[10]);
+                alignBoneWorld('CC_Base_L_Mid2', lh[10], lh[11]);
+                alignBoneWorld('CC_Base_L_Mid3', lh[11], lh[12]);
+                // بنصر
+                alignBoneWorld('CC_Base_L_Ring1', lh[13], lh[14]);
+                alignBoneWorld('CC_Base_L_Ring2', lh[14], lh[15]);
+                alignBoneWorld('CC_Base_L_Ring3', lh[15], lh[16]);
+                // خنصر
+                alignBoneWorld('CC_Base_L_Pinky1', lh[17], lh[18]);
+                alignBoneWorld('CC_Base_L_Pinky2', lh[18], lh[19]);
+                alignBoneWorld('CC_Base_L_Pinky3', lh[19], lh[20]);
+            }
+
+            // === حركة الأصابع (اليد اليمنى) ===
+            if (rh && rh.length === 21) {
+                alignBoneWorld('CC_Base_R_Hand', rh[0], rh[9]);
+                // إبهام
+                alignBoneWorld('CC_Base_R_Thumb1', rh[1], rh[2]);
+                alignBoneWorld('CC_Base_R_Thumb2', rh[2], rh[3]);
+                alignBoneWorld('CC_Base_R_Thumb3', rh[3], rh[4]);
+                // سبابة
+                alignBoneWorld('CC_Base_R_Index1', rh[5], rh[6]);
+                alignBoneWorld('CC_Base_R_Index2', rh[6], rh[7]);
+                alignBoneWorld('CC_Base_R_Index3', rh[7], rh[8]);
+                // وسطى
+                alignBoneWorld('CC_Base_R_Mid1', rh[9], rh[10]);
+                alignBoneWorld('CC_Base_R_Mid2', rh[10], rh[11]);
+                alignBoneWorld('CC_Base_R_Mid3', rh[11], rh[12]);
+                // بنصر
+                alignBoneWorld('CC_Base_R_Ring1', rh[13], rh[14]);
+                alignBoneWorld('CC_Base_R_Ring2', rh[14], rh[15]);
+                alignBoneWorld('CC_Base_R_Ring3', rh[15], rh[16]);
+                // خنصر
+                alignBoneWorld('CC_Base_R_Pinky1', rh[17], rh[18]);
+                alignBoneWorld('CC_Base_R_Pinky2', rh[18], rh[19]);
+                alignBoneWorld('CC_Base_R_Pinky3', rh[19], rh[20]);
+            }
+        }
+
+        // ============ واجهة المستخدم ============
+
+        const wordInput = document.getElementById('wordInput');
+        const generateBtn = document.getElementById('generateBtn');
+        const statusMsg = document.getElementById('statusMsg');
+
+        generateBtn.addEventListener('click', async () => {
+            const word = wordInput.value.trim();
+            if (!word || isAnimating) return;
+
+            generateBtn.disabled = true;
+            document.getElementById('loader').classList.remove('hidden');
+            statusMsg.innerText = "جاري استخراج البيانات وتطبيق الحركة...";
+            resetToIdle();
+
+            try {
+                const response = await fetch('/api/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ word: word })
+                });
+                const data = await response.json();
+
+                if (response.ok && data.sequence) {
+                    // عرض معلومات الترجمة
+                    let info = '';
+                    if (data.translated && data.translated.length > 0) {
+                        info = '✅ تمت ترجمة: ' + data.translated.join('، ');
+                    }
+                    if (data.skipped && data.skipped.length > 0) {
+                        info += (info ? ' | ' : '') + '⚠️ غير متاحة: ' + data.skipped.join('، ');
+                    }
+                    if (info) statusMsg.innerText = info;
+
+                    isAnimating = true;
+                    let i = 0;
+                    const interval = setInterval(() => {
+                        if (i >= data.sequence.length) {
+                            clearInterval(interval);
+                            isAnimating = false;
+                            statusMsg.innerText = (info ? info + '\n' : '') + '✅ اكتملت الحركة.';
+                            generateBtn.disabled = false;
+                            return;
+                        }
+                        applyPose(data.sequence[i]);
+                        i++;
+                    }, 50);
+                } else {
+                    statusMsg.innerText = "خطأ: " + (data.error || "فشل التوليد");
+                    generateBtn.disabled = false;
+                }
+            } catch (e) {
+                statusMsg.innerText = "خطأ في الاتصال بالخادم";
+                generateBtn.disabled = false;
+            } finally {
+                document.getElementById('loader').classList.add('hidden');
+            }
+        });
+
+        initThreeJS();
+        window.addEventListener('resize', () => {
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        });
+    </script>
+
+    <script>
+    // ===== VOICE CONTROL FOR GENERATION PAGE =====
+    const voiceBtn = document.getElementById('voiceBtn');
+    const voiceFeedback = document.getElementById('voiceFeedback');
+    const voiceTextEl = document.getElementById('voiceText');
+    let voiceRecognition = null;
+    let isVoiceListening = false;
+    let wantVoiceListening = false;
+
+    function showVoiceFeedback(text, duration) {
+        voiceTextEl.innerHTML = text;
+        voiceFeedback.classList.add('visible');
+        if (duration) setTimeout(() => voiceFeedback.classList.remove('visible'), duration);
+    }
+
+    function triggerGeneration(word) {
+        const input = document.getElementById('wordInput');
+        const btn = document.getElementById('generateBtn');
+        input.value = word;
+        input.dispatchEvent(new Event('input'));
+        setTimeout(() => btn.click(), 300);
+    }
+
+    function handleGenVoiceCommand(transcript) {
+        const cmd = transcript.trim();
+        showVoiceFeedback('سمعت: <b>"' + cmd + '"</b>', 3000);
+
+        // Generate command: "ولد اشارة [كلمة]"
+        let match = cmd.match(/ولد\s*(?:اشار[ةه]?)?\s*(.+)/i);
+        if (!match) match = cmd.match(/اشار[ةه]?\s+(.+)/i);
+        if (!match) match = cmd.match(/ترجم\s+(.+)/i);
+        if (match) {
+            const word = match[1].trim();
+            showVoiceFeedback('🤖 جاري توليد إشارة: <b>' + word + '</b>', 3000);
+            triggerGeneration(word);
+            return;
+        }
+
+        // Navigation
+        if (/ارجع|رجوع|الرئيسي|الصفحه الرئيسيه/.test(cmd)) {
+            showVoiceFeedback('🏠 العودة للرئيسية...', 1500);
+            setTimeout(() => window.location.href = '/', 800);
+            return;
+        }
+        if (/افتح.*تعرف|صفح.*تعرف|التعرف/.test(cmd)) {
+            showVoiceFeedback('📷 جاري فتح صفحة التعرف...', 1500);
+            setTimeout(() => window.location.href = '/recognition', 800);
+            return;
+        }
+
+        // Help
+        if (/مساعد|اوامر|أوامر|ساعد/.test(cmd)) {
+            showVoiceFeedback(
+                '📌 <b>الأوامر المتاحة:</b><br>' +
+                '• "ولد اشارة [كلمة]"<br>' +
+                '• "ترجم [كلمة]"<br>' +
+                '• "ارجع" للرئيسية<br>' +
+                '• "افتح التعرف"', 6000
+            );
+            return;
+        }
+
+        // If it's a single word, try generating it directly
+        const words = cmd.split(/\s+/);
+        if (words.length <= 2) {
+            showVoiceFeedback('🤖 جاري توليد إشارة: <b>' + cmd + '</b>', 3000);
+            triggerGeneration(cmd);
+            return;
+        }
+
+        showVoiceFeedback('❓ لم أفهم. قل <b>"مساعدة"</b> لعرض الأوامر.', 3000);
+    }
+
+    if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        voiceRecognition = new SR();
+        voiceRecognition.lang = 'ar-SA';
+        voiceRecognition.continuous = true;
+        voiceRecognition.interimResults = false;
+
+        voiceRecognition.onstart = () => {
+            isVoiceListening = true;
+            voiceBtn.classList.add('listening');
+            voiceBtn.innerHTML = '<i class="fas fa-microphone-slash"></i>';
+            showVoiceFeedback('🎤 الميكروفون مفتوح...<br><small style="opacity:0.6">قل "ولد اشارة [كلمة]" أو اضغط للإيقاف</small>');
+        };
+        voiceRecognition.onresult = (e) => {
+            const last = e.results.length - 1;
+            handleGenVoiceCommand(e.results[last][0].transcript);
+        };
+        voiceRecognition.onerror = (e) => {
+            if (e.error === 'no-speech' || e.error === 'aborted') return;
+            showVoiceFeedback('⚠️ خطأ: ' + e.error, 3000);
+        };
+        voiceRecognition.onend = () => {
+            isVoiceListening = false;
+            if (wantVoiceListening) {
+                try { voiceRecognition.start(); } catch(e) {}
+                return;
+            }
+            voiceBtn.classList.remove('listening');
+            voiceBtn.innerHTML = '<i class="fas fa-microphone"></i>';
+            voiceFeedback.classList.remove('visible');
+        };
+
+        voiceBtn.addEventListener('click', () => {
+            if (wantVoiceListening) {
+                wantVoiceListening = false;
+                voiceRecognition.stop();
+                showVoiceFeedback('🔇 تم إيقاف الميكروفون.', 2000);
+            } else {
+                wantVoiceListening = true;
+                voiceRecognition.start();
+            }
+        });
+    } else {
+        voiceBtn.style.display = 'none';
+    }
+    </script>
+</body>
+</html>

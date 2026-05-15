@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>من نحن - HandAI Pro</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Cairo', sans-serif; background: #050816;
+            color: #e2e8f0; min-height: 100vh; overflow-x: hidden;
+        }
+
+        /* ===== NAVBAR ===== */
+        .about-nav {
+            position: fixed; top: 0; right: 0; left: 0; z-index: 100;
+            padding: 18px 40px;
+            background: rgba(5,8,22,0.85); backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .about-nav-brand {
+            font-size: 1.5rem; font-weight: 900; color: #fff; text-decoration: none;
+        }
+        .about-nav-brand span { background: linear-gradient(135deg, #818cf8, #c084fc); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+        .about-nav-links { display: flex; gap: 28px; list-style: none; }
+        .about-nav-links a {
+            color: rgba(255,255,255,0.55); text-decoration: none; font-weight: 600;
+            font-size: 0.95rem; transition: color 0.3s; position: relative;
+        }
+        .about-nav-links a:hover, .about-nav-links a.active { color: #fff; }
+        .about-nav-links a.active::after {
+            content: ''; position: absolute; bottom: -4px; right: 0; left: 0;
+            height: 2px; background: linear-gradient(90deg, #818cf8, #c084fc); border-radius: 2px;
+        }
+
+        /* ===== HERO ===== */
+        .about-hero {
+            padding: 180px 40px 100px; text-align: center;
+            position: relative; overflow: hidden;
+        }
+        .about-hero::before {
+            content: ''; position: absolute; top: -40%; left: 50%; transform: translateX(-50%);
+            width: 800px; height: 800px; border-radius: 50%;
+            background: radial-gradient(circle, rgba(99,102,241,0.12), transparent 65%);
+            pointer-events: none;
+        }
+        .about-hero-tag {
+            display: inline-flex; align-items: center; gap: 8px;
+            background: rgba(99,102,241,0.1); border: 1px solid rgba(99,102,241,0.2);
+            padding: 8px 22px; border-radius: 50px; font-size: 0.85rem;
+            font-weight: 700; color: #818cf8; margin-bottom: 24px;
+        }
+        .about-hero h1 {
+            font-size: clamp(2.8rem, 6vw, 4.5rem); font-weight: 900; line-height: 1.2;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, #fff 0%, #c4b5fd 50%, #67e8f9 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .about-hero p {
+            color: rgba(255,255,255,0.45); font-size: 1.2rem;
+            max-width: 600px; margin: 0 auto; line-height: 1.9;
+        }
+
+        /* ===== SECTION COMMON ===== */
+        .section-pad { padding: 100px 40px; }
+        .section-title-sm {
+            display: inline-flex; align-items: center; gap: 8px;
+            background: rgba(99,102,241,0.1); border: 1px solid rgba(99,102,241,0.15);
+            padding: 6px 18px; border-radius: 50px; font-size: 0.8rem;
+            font-weight: 700; color: #818cf8; margin-bottom: 16px;
+        }
+        .section-h2 {
+            font-size: clamp(2rem, 4vw, 2.8rem); font-weight: 900; color: #fff;
+            margin-bottom: 14px;
+        }
+        .section-sub { color: rgba(255,255,255,0.4); font-size: 1.05rem; max-width: 550px; margin: 0 auto 50px; line-height: 1.8; }
+
+        /* ===== MISSION ===== */
+        .mission-section { background: linear-gradient(180deg, #050816, #0a0d1f, #050816); }
+        .mission-grid {
+            max-width: 1100px; margin: 0 auto;
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px;
+        }
+        .mission-card {
+            background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 24px; padding: 40px 28px; text-align: center;
+            transition: all 0.5s cubic-bezier(.4,0,.2,1);
+        }
+        .mission-card:hover { transform: translateY(-10px); border-color: rgba(99,102,241,0.25); background: rgba(99,102,241,0.04); }
+        .mission-icon {
+            width: 68px; height: 68px; border-radius: 20px; margin: 0 auto 22px;
+            display: flex; align-items: center; justify-content: center; font-size: 1.7rem;
+        }
+        .mission-icon.purple { background: rgba(168,85,247,0.1); color: #a855f7; }
+        .mission-icon.cyan { background: rgba(6,182,212,0.1); color: #06b6d4; }
+        .mission-icon.emerald { background: rgba(16,185,129,0.1); color: #10b981; }
+        .mission-card h3 { font-size: 1.25rem; font-weight: 800; color: #fff; margin-bottom: 12px; }
+        .mission-card p { color: rgba(255,255,255,0.4); line-height: 1.9; font-size: 0.95rem; }
+
+        /* ===== TEAM ===== */
+        .team-section { position: relative; }
+        .team-section::before {
+            content: ''; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 1000px; height: 600px; border-radius: 50%;
+            background: radial-gradient(ellipse, rgba(139,92,246,0.06), transparent 60%);
+            pointer-events: none;
+        }
+        .team-grid {
+            max-width: 1200px; margin: 0 auto;
+            display: grid; grid-template-columns: repeat(5, 1fr); gap: 22px;
+            position: relative; z-index: 2;
+        }
+        .team-card {
+            background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 24px; padding: 32px 16px; text-align: center;
+            transition: all 0.5s cubic-bezier(.4,0,.2,1); position: relative; overflow: hidden;
+        }
+        .team-card::after {
+            content: ''; position: absolute; top: 0; right: 0; left: 0; height: 3px;
+            background: linear-gradient(90deg, #6366f1, #a855f7, #06b6d4);
+            opacity: 0; transition: opacity 0.4s;
+        }
+        .team-card:hover { transform: translateY(-14px); border-color: rgba(99,102,241,0.3); background: rgba(99,102,241,0.04); }
+        .team-card:hover::after { opacity: 1; }
+
+        .team-photo-wrap {
+            width: 120px; height: 120px; border-radius: 50%; margin: 0 auto 20px;
+            background: linear-gradient(135deg, rgba(99,102,241,0.15), rgba(168,85,247,0.15));
+            border: 3px solid rgba(99,102,241,0.2);
+            display: flex; align-items: center; justify-content: center;
+            overflow: hidden; position: relative; transition: all 0.4s;
+        }
+        .team-card:hover .team-photo-wrap { border-color: rgba(99,102,241,0.5); transform: scale(1.05); }
+        .team-photo-wrap img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+        .team-photo-wrap .ph-icon { font-size: 2.8rem; color: rgba(255,255,255,0.12); }
+
+        .team-name { font-size: 1rem; font-weight: 800; color: #fff; margin-bottom: 4px; }
+        .team-role {
+            font-size: 0.78rem; font-weight: 700;
+            background: linear-gradient(135deg, #818cf8, #c084fc);
+            -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+            margin-bottom: 12px;
+        }
+        .team-bio { color: rgba(255,255,255,0.35); font-size: 0.78rem; line-height: 1.8; margin-bottom: 16px; }
+        .team-links { display: flex; justify-content: center; gap: 8px; }
+        .team-links a {
+            width: 34px; height: 34px; border-radius: 12px;
+            background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);
+            display: flex; align-items: center; justify-content: center;
+            color: rgba(255,255,255,0.3); text-decoration: none; font-size: 0.8rem;
+            transition: all 0.3s;
+        }
+        .team-links a:hover { background: #6366f1; color: #fff; border-color: #6366f1; transform: translateY(-3px); }
+
+        /* ===== STORY ===== */
+        .story-section { background: linear-gradient(180deg, #050816, #0c0a20, #050816); }
+        .story-box {
+            max-width: 800px; margin: 0 auto;
+            background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 32px; padding: 50px 44px; position: relative; overflow: hidden;
+        }
+        .story-box::before {
+            content: ''; position: absolute; top: -100px; right: -100px;
+            width: 350px; height: 350px; border-radius: 50%;
+            background: radial-gradient(circle, rgba(99,102,241,0.06), transparent 60%);
+            pointer-events: none;
+        }
+        .story-box h2 {
+            font-size: 1.8rem; font-weight: 900; color: #fff;
+            margin-bottom: 24px; position: relative;
+        }
+        .story-box p {
+            color: rgba(255,255,255,0.45); line-height: 2.1; font-size: 1.05rem;
+            margin-bottom: 18px; position: relative;
+        }
+        .story-box p:last-child { margin-bottom: 0; }
+
+        /* ===== FOOTER ===== */
+        .about-footer {
+            padding: 30px 40px; text-align: center;
+            border-top: 1px solid rgba(255,255,255,0.04);
+            color: rgba(255,255,255,0.25); font-size: 0.85rem;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .about-footer-socials { display: flex; gap: 10px; }
+        .about-footer-socials a {
+            width: 36px; height: 36px; border-radius: 12px;
+            background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);
+            display: flex; align-items: center; justify-content: center;
+            color: rgba(255,255,255,0.3); text-decoration: none; font-size: 0.85rem;
+            transition: all 0.3s;
+        }
+        .about-footer-socials a:hover { background: #6366f1; color: #fff; }
+
+        /* ===== ANIMATIONS ===== */
+        .fade-up {
+            opacity: 0; transform: translateY(40px);
+            transition: all 0.8s cubic-bezier(.4,0,.2,1);
+        }
+        .fade-up.visible { opacity: 1; transform: translateY(0); }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 1024px) {
+            .team-grid { grid-template-columns: repeat(3, 1fr); }
+            .mission-grid { grid-template-columns: 1fr; max-width: 500px; }
+        }
+        @media (max-width: 768px) {
+            .about-nav { padding: 14px 20px; }
+            .about-nav-links { gap: 16px; }
+            .about-nav-links a { font-size: 0.85rem; }
+            .section-pad { padding: 70px 20px; }
+            .about-hero { padding: 140px 20px 70px; }
+            .team-grid { grid-template-columns: repeat(2, 1fr); gap: 16px; }
+            .story-box { padding: 32px 24px; }
+            .about-footer { flex-direction: column; gap: 12px; }
+        }
+        @media (max-width: 480px) {
+            .team-grid { grid-template-columns: 1fr; max-width: 300px; margin: 0 auto; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ===== NAVBAR ===== -->
+<nav class="about-nav">
+    <a class="about-nav-brand" href="{{ url_for('index') }}">🤟 <span>Hand</span>AI</a>
+    <ul class="about-nav-links">
+        <li><a href="{{ url_for('index') }}">الرئيسية</a></li>
+        <li><a href="{{ url_for('index') }}#tools">الأدوات</a></li>
+        <li><a href="{{ url_for('about_page') }}" class="active">من نحن</a></li>
+        {% if current_user.is_authenticated %}
+        <li><a href="{{ url_for('logout') }}">خروج</a></li>
+        {% else %}
+        <li><a href="{{ url_for('login') }}">دخول</a></li>
+        {% endif %}
+    </ul>
+</nav>
+
+<!-- ===== HERO ===== -->
+<section class="about-hero">
+    <div class="about-hero-tag"><i class="fas fa-users"></i> تعرّف علينا</div>
+    <h1>نحن فريق HandAI</h1>
+    <p>نعمل بشغف لكسر حواجز التواصل بين الصم وضعاف السمع والعالم من حولهم، باستخدام أحدث تقنيات الذكاء الاصطناعي.</p>
+</section>
+
+<!-- ===== MISSION ===== -->
+<section class="mission-section section-pad">
+    <div style="text-align:center;">
+        <div class="section-title-sm fade-up"><i class="fas fa-bullseye"></i> رؤيتنا ورسالتنا</div>
+        <h2 class="section-h2 fade-up">نؤمن بأن التواصل حق للجميع</h2>
+        <p class="section-sub fade-up">تقنيات الذكاء الاصطناعي في خدمة الإنسانية.</p>
+    </div>
+    <div class="mission-grid">
+        <div class="mission-card fade-up">
+            <div class="mission-icon purple"><i class="fas fa-eye"></i></div>
+            <h3>رؤيتنا</h3>
+            <p>عالم بلا حواجز تواصل، حيث يستطيع الجميع التعبير عن أنفسهم وفهم بعضهم البعض بسلاسة تامة.</p>
+        </div>
+        <div class="mission-card fade-up">
+            <div class="mission-icon cyan"><i class="fas fa-rocket"></i></div>
+            <h3>رسالتنا</h3>
+            <p>تطوير أدوات ذكاء اصطناعي متقدمة تجعل ترجمة لغة الإشارة سهلة ومتاحة للجميع في كل مكان.</p>
+        </div>
+        <div class="mission-card fade-up">
+            <div class="mission-icon emerald"><i class="fas fa-heart"></i></div>
+            <h3>قيمنا</h3>
+            <p>الشمولية والابتكار والتأثير الإيجابي. نضع المستخدم في قلب كل ما نصممه ونطوره.</p>
+        </div>
+    </div>
+</section>
+
+<!-- ===== TEAM ===== -->
+<section class="team-section section-pad">
+    <div style="text-align:center;">
+        <div class="section-title-sm fade-up"><i class="fas fa-code"></i> فريق العمل</div>
+        <h2 class="section-h2 fade-up">العقول خلف HandAI</h2>
+        <p class="section-sub fade-up">فريق متنوع من المبدعين يجمعهم شغف واحد: إحداث فارق حقيقي في حياة الناس.</p>
+    </div>
+    <div class="team-grid">
+        <!-- 1 -->
+        <div class="team-card fade-up">
+            <div class="team-photo-wrap">
+                <img src="{{ url_for('static', filename='images/team/member1.jpg') }}" alt="إسراء عبدالرازق">
+            </div>
+            <div class="team-name">إسراء عبدالرازق</div>
+            <div class="team-role">قائدة المشروع ومهندسة البيانات والنماذج</div>
+            <p class="team-bio">إدارة المشروع ومعالجة البيانات وبناء وتدريب نماذج التعلم العميق.</p>
+            <div class="team-links">
+                <a href="https://www.linkedin.com/in/esraa-abdelrazek-sayed" target="_blank" title="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
+                <a href="https://github.com/esraa-abdelrazek" target="_blank" title="GitHub"><i class="fab fa-github"></i></a>
+                <a href="mailto:Esraa.abdelrazek.sayed@gmail.com" title="Email"><i class="fas fa-envelope"></i></a>
+            </div>
+        </div>
+        <!-- 2 -->
+        <div class="team-card fade-up">
+            <div class="team-photo-wrap">
+                <img src="{{ url_for('static', filename='images/team/member2.jpg') }}" alt="مريم ربيع">
+            </div>
+            <div class="team-name">مريم ربيع</div>
+            <div class="team-role">مطورة الذكاء الاصطناعي والتحليل البصري</div>
+            <p class="team-bio">تطوير وتحسين خوارزميات التعرف على لغة الإشارة وتحليل حركات الجسم باستخدام MediaPipe.</p>
+            <div class="team-links">
+                <a href="https://www.linkedin.com/in/maryem-rabie-699b142a7" target="_blank" title="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
+                <a href="https://github.com/Maryvsn" target="_blank" title="GitHub"><i class="fab fa-github"></i></a>
+                <a href="mailto:mrymkhtab00@gmail.com" title="Email"><i class="fas fa-envelope"></i></a>
+            </div>
+        </div>
+        <!-- 3 -->
+        <div class="team-card fade-up">
+            <div class="team-photo-wrap">
+                <img src="{{ url_for('static', filename='images/team/member3.jpg') }}" alt="أحمد محمود">
+            </div>
+            <div class="team-name">أحمد محمود</div>
+            <div class="team-role">مطور الـ Backend</div>
+            <p class="team-bio">بناء البنية الخلفية وربط النماذج بالتطبيق وضمان استقرار الخادم.</p>
+            <div class="team-links">
+                <a href="https://www.linkedin.com/in/ahmed-mahmoud-ai" target="_blank" title="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
+                <a href="https://github.com/ahmedmahmoudzr" target="_blank" title="GitHub"><i class="fab fa-github"></i></a>
+                <a href="mailto:ahmed12333990@gmail.com" title="Email"><i class="fas fa-envelope"></i></a>
+            </div>
+        </div>
+        <!-- 4 -->
+        <div class="team-card fade-up">
+            <div class="team-photo-wrap">
+                <img src="{{ url_for('static', filename='images/team/member4.jpg') }}" alt="سما إسماعيل">
+            </div>
+            <div class="team-name">سما إسماعيل</div>
+            <div class="team-role">مطورة الأفاتار ثلاثي الأبعاد</div>
+            <p class="team-bio">تطوير نظام الأفاتار وحركات لغة الإشارة الواقعية والطبيعية.</p>
+            <div class="team-links">
+                <a href="https://www.linkedin.com/in/sama-ismail-14104a24a" target="_blank" title="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
+                <a href="https://github.com/SamaIsmail91" target="_blank" title="GitHub"><i class="fab fa-github"></i></a>
+                <a href="mailto:samaismail2022@gmail.com" title="Email"><i class="fas fa-envelope"></i></a>
+            </div>
+        </div>
+        <!-- 5 -->
+        <div class="team-card fade-up">
+            <div class="team-photo-wrap">
+                <img src="{{ url_for('static', filename='images/team/member5.jpg') }}" alt="رضوى ياسر">
+            </div>
+            <div class="team-name">رضوى ياسر</div>
+            <div class="team-role">مطورة الواجهات والتجربة التفاعلية</div>
+            <p class="team-bio">تصميم وتطوير واجهات المستخدم وتجربة الاستخدام التفاعلية.</p>
+            <div class="team-links">
+                <a href="https://www.linkedin.com/in/radwa-yasser-4397bb262" target="_blank" title="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
+                <a href="https://github.com/Radwayasser" target="_blank" title="GitHub"><i class="fab fa-github"></i></a>
+                <a href="mailto:radwa2032005@gmail.com" title="Email"><i class="fas fa-envelope"></i></a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ===== STORY ===== -->
+<section class="story-section section-pad">
+    <div style="text-align:center;">
+        <div class="section-title-sm fade-up"><i class="fas fa-book-open"></i> قصتنا</div>
+        <h2 class="section-h2 fade-up">كيف بدأ كل شيء</h2>
+    </div>
+    <div class="story-box fade-up" style="margin-top:40px;">
+        <p>بدأت رحلتنا من فكرة بسيطة: <strong style="color:#c4b5fd">ماذا لو استطعنا استخدام التكنولوجيا لكسر حاجز الصمت؟</strong></p>
+        <p>قمنا بتطوير نظام ذكاء اصطناعي يتعرف على <strong style="color:#67e8f9">100 إشارة</strong> من لغة الإشارة العربية بدقة تصل إلى <strong style="color:#67e8f9">97%</strong>، بالإضافة إلى أفاتار ثلاثي الأبعاد يترجم النصوص إلى إشارات حية.</p>
+        <p>نحلم بأن تصبح منصتنا جسراً حقيقياً للتواصل، متاحة لكل من يحتاجها في أي مكان وأي وقت.</p>
+    </div>
+</section>
+
+<!-- ===== FOOTER ===== -->
+<footer class="about-footer">
+    <p>© 2026 HandAI Pro. جميع الحقوق محفوظة.</p>
+    <div class="about-footer-socials">
+        <a href="#"><i class="fab fa-twitter"></i></a>
+        <a href="#"><i class="fab fa-linkedin"></i></a>
+        <a href="#"><i class="fab fa-github"></i></a>
+    </div>
+</footer>
+
+<script>
+// Scroll reveal animation
+const fadeEls = document.querySelectorAll('.fade-up');
+const obs = new IntersectionObserver((entries) => {
+    entries.forEach((entry, i) => {
+        if (entry.isIntersecting) {
+            setTimeout(() => entry.target.classList.add('visible'), i * 80);
+            obs.unobserve(entry.target);
+        }
+    });
+}, { threshold: 0.15 });
+fadeEls.forEach(el => obs.observe(el));
+</script>
+</body>
+</html>
