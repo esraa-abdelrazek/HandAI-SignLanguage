@@ -7,7 +7,6 @@
 [![Python](https://img.shields.io/badge/Python-3.9+-blue.svg)](https://python.org)
 [![Flask](https://img.shields.io/badge/Flask-3.0-green.svg)](https://flask.palletsprojects.com)
 [![TensorFlow](https://img.shields.io/badge/TensorFlow-2.x-orange.svg)](https://tensorflow.org)
-[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 </div>
 
@@ -165,9 +164,11 @@ The platform supports full Arabic voice control:
 
 ---
 
-## 📄 License
+## 📄 Copyright & License
 
-This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
+**All Rights Reserved © 2026 HandAI Team**
+
+This project is a private graduation project. The source code is provided here for portfolio and academic review purposes only. It is strictly prohibited to copy, distribute, modify, or use any part of this code for commercial or academic projects without explicit permission from the authors.
 
 ---
 
