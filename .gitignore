@@ -25,6 +25,9 @@ Thumbs.db
 static/uploads/*
 !static/uploads/.gitkeep
 
+# 3D Avatar Models (Too large for GitHub)
+*.glb
+
 # Environment variables
 .env
 
